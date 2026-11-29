@@ -145,6 +145,7 @@ All goals use `${project.build.directory}/compositerepo` as the default output d
 | `name` | `run`, `add-repository` | `Composite Artifact Repository` | Name for the composite repository. |
 | `atomic` | `run`, `add-repository` | `false` | Whether loading the composite should fail if any child fails to load. |
 | `compressed` | `run`, `add-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. |
+| `show` | `run`, `add-repository` | `false` | Whether to log the composite repository name, output directory, and resulting child locations. |
 | `childName` | `add-repository` | Required | Name of the copied repository's child directory and composite child. |
 | `copyAs` | `copy-repository` | Required | Name of the destination subdirectory for the copied repository. |
 

@@ -4,6 +4,10 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.jar.JarFile;
+import java.util.regex.Pattern;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -38,6 +42,7 @@ public class CustomCompositeRepositoryApplication extends CompositeRepositoryApp
 			artifact.repository.factory.order=compositeArtifacts.xml,\\!""";
 
 	private File outputDirectory;
+	private String name;
 
 	private final Logger logger = LoggerFactory.getLogger(CustomCompositeRepositoryApplication.class);
 
@@ -48,6 +53,7 @@ public class CustomCompositeRepositoryApplication extends CompositeRepositoryApp
 
 	public void addDestination(File outputDirectory, String name, boolean atomic, boolean compressed) {
 		this.outputDirectory = outputDirectory;
+		this.name = name;
 		logger.info("Destination: " + outputDirectory);
 		var destination = new RepositoryDescriptor();
 		destination.setLocation(outputDirectory.toURI());
@@ -73,6 +79,51 @@ public class CustomCompositeRepositoryApplication extends CompositeRepositoryApp
 		Files.writeString(new File(outputDirectory, "p2.index").toPath(),
 				P2_INDEX_CONTENTS);
 		logger.info("Done");
+	}
+
+	public void showResult() throws IOException {
+		logger.info("Composite repository: {}", name);
+		logger.info("Output directory: {}", outputDirectory);
+		var children = extractChildLocations(readCompositeArtifacts(outputDirectory));
+		if (children.isEmpty()) {
+			logger.info("Children: (none)");
+		} else {
+			logger.info("Children:");
+			for (String child : children) {
+				logger.info("  {}", child);
+			}
+		}
+	}
+
+	static String readCompositeArtifacts(File repositoryDirectory) throws IOException {
+		var xmlFile = new File(repositoryDirectory, "compositeArtifacts.xml");
+		if (xmlFile.isFile()) {
+			return Files.readString(xmlFile.toPath());
+		}
+
+		var jarFile = new File(repositoryDirectory, "compositeArtifacts.jar");
+		try (var jar = new JarFile(jarFile)) {
+			var entries = jar.entries();
+			while (entries.hasMoreElements()) {
+				var entry = entries.nextElement();
+				if (entry.getName().endsWith("compositeArtifacts.xml")) {
+					try (var input = jar.getInputStream(entry)) {
+						return new String(input.readAllBytes());
+					}
+				}
+			}
+		}
+		throw new IOException("Composite artifact metadata not found in " + repositoryDirectory);
+	}
+
+	static List<String> extractChildLocations(String compositeArtifactsContents) {
+		var result = new ArrayList<String>();
+		var matcher = Pattern.compile("<child\\s+location=['\"]([^'\"]+)['\"]\\s*/>")
+				.matcher(compositeArtifactsContents);
+		while (matcher.find()) {
+			result.add(matcher.group(1));
+		}
+		return List.copyOf(result);
 	}
 
 	private RepositoryDescriptor fromStringToRepositoryDescriptor(String child) throws URISyntaxException {

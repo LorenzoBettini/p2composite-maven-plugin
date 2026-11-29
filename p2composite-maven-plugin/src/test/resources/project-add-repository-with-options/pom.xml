@@ -21,6 +21,7 @@
 					<outputDirectory>target/customrepo</outputDirectory>
 					<atomic>true</atomic>
 					<compressed>true</compressed>
+					<show>true</show>
 				</configuration>
 			</plugin>
 		</plugins>
