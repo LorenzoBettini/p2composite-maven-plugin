@@ -1,12 +1,12 @@
 # AGENTS.md
 
 ## Project layout
-- Single Maven plugin module: `p2composite-maven-plugin/` (no root `pom.xml`). Run Maven commands from that directory.
-- Java 21, Maven plugin packaging, Tycho/p2 (`p2-maven-plugin` ${tycho-version}=5.0.4 in pom). Main code: `src/main/java/io/github/lorenzobettini/p2utils/p2composite/`.
+- Maven multi-module build with a root parent/aggregator POM (`pom.xml`) and module `p2composite-maven-plugin/`. Run Maven commands from the repository root.
+- Java 21, Maven plugin packaging, Tycho/p2 (`p2-maven-plugin` ${tycho-version}=5.0.4 in pom). Main code: `p2composite-maven-plugin/src/main/java/io/github/lorenzobettini/p2utils/p2composite/`.
 - Mojos: `run` (`P2CompositeMojo`), `add-repository` (`P2CompositeAddRepositoryMojo`), `copy-repository` (`P2CopyRepositoryMojo`); shared base/config in `AbstractP2CompositeMojo`, app logic in `CustomCompositeRepositoryApplication`, copy helper in `P2CopyUtils`.
 
 ## Build and test commands
-Run from `p2composite-maven-plugin/`:
+Run from the repository root:
 - Unit tests: `mvn test`
 - Single unit test: `mvn test -Dtest=P2CompositeMojoTest` or `-Dtest=P2CompositeMojoTest#testAddChild`
 - Full verification including integration tests (CI command): `mvn --show-version verify -Prun-its`

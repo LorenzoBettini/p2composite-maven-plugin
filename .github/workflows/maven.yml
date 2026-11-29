@@ -42,7 +42,6 @@ jobs:
 
       - name: 'Build and test'
         run: mvn --show-version verify -Prun-its
-        working-directory: p2composite-maven-plugin
 
       - name: Archive IT Results
         uses: actions/upload-artifact@v4
