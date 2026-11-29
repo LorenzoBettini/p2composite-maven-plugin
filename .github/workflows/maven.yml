@@ -43,9 +43,11 @@ jobs:
       - name: 'Build and test'
         run: mvn --show-version verify -Prun-its
 
-      - name: Archive IT Results
+      - name: Archive Test Results
         uses: actions/upload-artifact@v7
         if: ${{ failure() || cancelled() }}
         with:
-          name: it-results-${{ runner.os }}
-          path: '**/target/it'
+          name: test-results-${{ runner.os }}
+          path: |
+            **/target/it
+            **/target/surefire-reports

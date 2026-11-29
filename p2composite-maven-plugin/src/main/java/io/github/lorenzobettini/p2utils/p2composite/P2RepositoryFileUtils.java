@@ -9,6 +9,8 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
@@ -57,8 +59,8 @@ public class P2RepositoryFileUtils {
 		Path outputPath = requireOutputDirectory(outputDirectory);
 		Path relativeDestination = relativeDestination(copyAs);
 		Path destination = outputPath.resolve(relativeDestination).normalize();
-		Path canonicalOutput = outputPath.toFile().getCanonicalFile().toPath();
-		Path canonicalDestination = destination.toFile().getCanonicalFile().toPath();
+		Path canonicalOutput = resolveExistingPath(outputPath);
+		Path canonicalDestination = resolveExistingPath(destination);
 
 		if (!destination.startsWith(outputPath) || destination.equals(outputPath)
 				|| !canonicalDestination.startsWith(canonicalOutput) || canonicalDestination.equals(canonicalOutput)) {
@@ -77,6 +79,28 @@ public class P2RepositoryFileUtils {
 		}
 		FileUtils.copyDirectory(sourcePath.toFile(), destination.toFile());
 		LOGGER.info("Done");
+	}
+
+	private static Path resolveExistingPath(Path path) throws IOException {
+		Deque<Path> missingComponents = new ArrayDeque<>();
+		Path existingPath = path.toAbsolutePath().normalize();
+		while (existingPath != null && !Files.exists(existingPath, LinkOption.NOFOLLOW_LINKS)) {
+			Path fileName = existingPath.getFileName();
+			if (fileName == null) {
+				throw new IOException("Unable to resolve path: " + path);
+			}
+			missingComponents.push(fileName);
+			existingPath = existingPath.getParent();
+		}
+		if (existingPath == null) {
+			throw new IOException("Unable to resolve path: " + path);
+		}
+
+		Path resolvedPath = existingPath.toRealPath();
+		while (!missingComponents.isEmpty()) {
+			resolvedPath = resolvedPath.resolve(missingComponents.pop());
+		}
+		return resolvedPath.normalize();
 	}
 
 	private static Path requireSourceDirectory(File sourceDirectory) throws IOException {
