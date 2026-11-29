@@ -37,7 +37,7 @@ public class P2CopyUtils {
 	public static void copyDirectoryContentsAs(File sourceDirectory, File outputDirectory, String copyAs) throws IOException {
 		File destination = new File(outputDirectory, copyAs);
 		LOGGER.info("Copying contents of " + sourceDirectory);
-		LOGGER.info("Into " + destination);
+		LOGGER.info("Destination: " + destination);
 		FileUtils.copyDirectory(sourceDirectory, destination);
 		LOGGER.info("Done");
 	}

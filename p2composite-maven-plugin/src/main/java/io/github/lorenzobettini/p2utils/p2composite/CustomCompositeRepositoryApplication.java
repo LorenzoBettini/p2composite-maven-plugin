@@ -48,6 +48,7 @@ public class CustomCompositeRepositoryApplication extends CompositeRepositoryApp
 
 	public void addDestination(File outputDirectory, String name, boolean atomic, boolean compressed) {
 		this.outputDirectory = outputDirectory;
+		logger.info("Destination: " + outputDirectory);
 		var destination = new RepositoryDescriptor();
 		destination.setLocation(outputDirectory.toURI());
 		destination.setAtomic("" + atomic);
