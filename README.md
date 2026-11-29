@@ -28,11 +28,14 @@ Add the plugin to the consuming project's `pom.xml`. The examples below bind eac
       <groupId>io.github.lorenzobettini.p2utils</groupId>
       <artifactId>p2composite-maven-plugin</artifactId>
       <version>0.0.1-SNAPSHOT</version>
+      <extensions>true</extensions>
       <!-- Add a goal execution and its configuration here. -->
     </plugin>
   </plugins>
 </build>
 ```
+
+When this plugin is used in a build that also uses Tycho, set `<extensions>true</extensions>` on its plugin declaration. This is crucial for the plugin to coexist with Tycho and avoid `ClassCastException`s caused by different class realms. The element is optional in builds that do not use Tycho. Note that the Maven element is plural: `<extensions>`, not `<extension>`.
 
 ## Goals
 
@@ -45,6 +48,7 @@ Creates or updates a composite repository. Use `childrenToAdd` to register child
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
   <version>0.0.1-SNAPSHOT</version>
+  <extensions>true</extensions>
   <executions>
     <execution>
       <id>create-composite-repository</id>
@@ -83,6 +87,7 @@ Copies a p2 repository into a named child directory, then registers that child i
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
   <version>0.0.1-SNAPSHOT</version>
+  <extensions>true</extensions>
   <executions>
     <execution>
       <id>add-built-repository</id>
@@ -109,6 +114,7 @@ Copies a repository into a named subdirectory under the output directory. Unlike
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
   <version>0.0.1-SNAPSHOT</version>
+  <extensions>true</extensions>
   <executions>
     <execution>
       <id>copy-built-repository</id>
