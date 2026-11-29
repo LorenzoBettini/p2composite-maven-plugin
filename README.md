@@ -105,6 +105,33 @@ Copies a p2 repository into a named child directory, then registers that child i
 
 The source directory defaults to `${project.build.directory}/repository`; set `sourceDirectory` to use a different location. The goal copies its contents to `<outputDirectory>/<childName>` and registers `childName` as a child. The composite output directory defaults to `${project.build.directory}/compositerepo`, and the goal also writes `p2.index` there.
 
+### `remove-repository`
+
+Removes a child from the composite repository and deletes its local directory under `outputDirectory`.
+
+```xml
+<plugin>
+  <groupId>io.github.lorenzobettini.p2utils</groupId>
+  <artifactId>p2composite-maven-plugin</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <extensions>true</extensions>
+  <executions>
+    <execution>
+      <id>remove-old-repository</id>
+      <phase>package</phase>
+      <goals>
+        <goal>remove-repository</goal>
+      </goals>
+    </execution>
+  </executions>
+  <configuration>
+    <childName>1.0</childName>
+  </configuration>
+</plugin>
+```
+
+`childName` identifies the child to remove. The goal removes its entry from the composite metadata, then deletes `${outputDirectory}/${childName}`. The default output directory is `${project.build.directory}/compositerepo`. A child name that resolves outside the output directory is rejected. If the local child directory is missing, the metadata entry is still removed by default; set `failIfMissing` to `true` to fail before changing the metadata.
+
 ### `copy-repository`
 
 Copies a repository into a named subdirectory under the output directory. Unlike `add-repository`, this goal only copies files; it does not create or update composite metadata.
@@ -138,15 +165,16 @@ All goals use `${project.build.directory}/compositerepo` as the default output d
 
 | Parameter | Goal(s) | Default | Description |
 | --- | --- | --- | --- |
-| `outputDirectory` | `run`, `add-repository`, `copy-repository` | `${project.build.directory}/compositerepo` | Directory for the generated composite or copied repository. Maven user property: `outputDir`. |
+| `outputDirectory` | `run`, `add-repository`, `remove-repository`, `copy-repository` | `${project.build.directory}/compositerepo` | Directory for the generated composite or copied repository. Maven user property: `outputDir`. |
 | `sourceDirectory` | `add-repository`, `copy-repository` | `${project.build.directory}/repository` | Repository directory to copy. Maven user property: `sourceDir`. |
 | `childrenToAdd` | `run` | Empty | Absolute or relative p2 repository locations to add. Relative locations are resolved against the composite repository's location. |
 | `childrenToRemove` | `run` | Empty | Existing child locations to remove from the composite. Use the same relative or absolute location used to add the child; relative locations are resolved against the composite repository's location. |
-| `name` | `run`, `add-repository` | `Composite Artifact Repository` | Name for the composite repository. |
-| `atomic` | `run`, `add-repository` | `false` | Whether loading the composite should fail if any child fails to load. |
-| `compressed` | `run`, `add-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. |
-| `show` | `run`, `add-repository` | `false` | Whether to log the composite repository name, output directory, and resulting child locations. |
-| `childName` | `add-repository` | Required | Name of the copied repository's child directory and composite child. |
+| `name` | `run`, `add-repository`, `remove-repository` | `Composite Artifact Repository` | Name for the composite repository. |
+| `atomic` | `run`, `add-repository`, `remove-repository` | `false` | Whether loading the composite should fail if any child fails to load. |
+| `compressed` | `run`, `add-repository`, `remove-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. |
+| `show` | `run`, `add-repository`, `remove-repository` | `false` | Whether to log the composite repository name, output directory, and resulting child locations. |
+| `childName` | `add-repository`, `remove-repository` | Required | Name of the child repository to add or remove. |
+| `failIfMissing` | `remove-repository` | `false` | Whether to fail if the local child directory does not exist. |
 | `copyAs` | `copy-repository` | Required | Name of the destination subdirectory for the copied repository. |
 
 `outputDir` and `sourceDir` can also be set on the Maven command line, for example `-DoutputDir=target/site`.
