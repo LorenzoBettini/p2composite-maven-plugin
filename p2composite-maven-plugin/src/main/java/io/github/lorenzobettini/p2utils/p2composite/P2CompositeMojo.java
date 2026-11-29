@@ -42,6 +42,9 @@ public class P2CompositeMojo extends AbstractP2CompositeMojo {
 				compositeRepositoryApplication.removeChild(child);
 			}
 			compositeRepositoryApplication.run();
+			if (show) {
+				compositeRepositoryApplication.showResult();
+			}
 		} catch (ProvisionException | URISyntaxException | IOException e) {
 			throw new MojoExecutionException("Error creating composite repository", e);
 		}

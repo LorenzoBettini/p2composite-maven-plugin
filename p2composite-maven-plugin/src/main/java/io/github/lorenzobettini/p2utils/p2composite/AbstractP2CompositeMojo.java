@@ -43,6 +43,12 @@ public abstract class AbstractP2CompositeMojo extends AbstractMojo {
 	@Parameter(defaultValue = "false")
 	protected boolean atomic;
 
+	/**
+	 * Whether to log the resulting composite repository metadata and children.
+	 */
+	@Parameter(defaultValue = "false", property = "show")
+	protected boolean show;
+
 	@Inject
 	protected CustomCompositeRepositoryApplication compositeRepositoryApplication;
 

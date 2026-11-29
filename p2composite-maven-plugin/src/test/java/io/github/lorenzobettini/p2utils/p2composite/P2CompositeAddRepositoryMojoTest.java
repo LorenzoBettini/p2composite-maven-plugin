@@ -52,8 +52,9 @@ public class P2CompositeAddRepositoryMojoTest {
 		String outputFolder = "target/customrepo";
 		File pom = getPom(projectPath);
 		prepareSourceDirectory(TEST_REPOS, projectPath, "target", "myrepo");
-		runMojo(pom);
+		P2CompositeAddRepositoryMojo mojo = runMojo(pom);
 
+		assertThat(mojo.show).isTrue();
 		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
 		File expectedCopiedDirectory = new File(expectedOutputDirectory, "child1");
 		assertThat(expectedCopiedDirectory)

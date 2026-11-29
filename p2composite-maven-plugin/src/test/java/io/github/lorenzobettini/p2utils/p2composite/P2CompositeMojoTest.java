@@ -117,6 +117,10 @@ public class P2CompositeMojoTest {
 		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
 		assertGeneratedCompositeFilesCompressed(expectedOutputDirectory);
 		assertGeneratedChildrenCompressed(expectedOutputDirectory, true, "child1", "child2");
+		assertThat(CustomCompositeRepositoryApplication
+				.extractChildLocations(
+						CustomCompositeRepositoryApplication.readCompositeArtifacts(expectedOutputDirectory)))
+				.containsExactly("child1", "child2");
 	}
 
 	@Test
@@ -138,6 +142,31 @@ public class P2CompositeMojoTest {
 		assertGeneratedCompositeFiles(expectedOutputDirectory);
 		assertGeneratedChildren(expectedOutputDirectory, true, "Composite Artifact Repository", "child1", "child3");
 		assertGeneratedChildrenDoNotContain(expectedOutputDirectory, "child2");
+	}
+
+	@Test
+	public void testShowResult() throws Exception {
+		String projectPath = "project-show";
+		String outputFolder = "target/compositerepo";
+		File pom = getPom(projectPath);
+		prepareChildDirectory(TEST_REPOS, projectPath, outputFolder, "child1");
+		prepareChildDirectory(TEST_REPOS, projectPath, outputFolder, "child2");
+		P2CompositeMojo mojo = runMojo(pom);
+
+		assertThat(mojo.show).isTrue();
+		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
+		assertGeneratedCompositeFiles(expectedOutputDirectory);
+		assertThat(CustomCompositeRepositoryApplication
+				.extractChildLocations(
+						CustomCompositeRepositoryApplication.readCompositeArtifacts(expectedOutputDirectory)))
+				.containsExactly("child1", "child2");
+	}
+
+	@Test
+	public void testExtractChildLocationsWithDoubleQuotes() {
+		assertThat(CustomCompositeRepositoryApplication.extractChildLocations(
+				"<repository><children><child location=\"one\"/><child location='two'/></children></repository>"))
+				.containsExactly("one", "two");
 	}
 
 	private void prepareChildDirectory(String sourceFolder, String projectPath, String outputFolder, String childDirName) throws IOException {

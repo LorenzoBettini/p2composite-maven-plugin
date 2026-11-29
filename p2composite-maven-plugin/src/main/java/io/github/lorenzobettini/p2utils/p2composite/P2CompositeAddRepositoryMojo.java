@@ -37,6 +37,9 @@ public class P2CompositeAddRepositoryMojo extends AbstractP2CompositeMojo {
 			compositeRepositoryApplication.addDestination(outputDirectory, name, atomic, compressed);
 			compositeRepositoryApplication.addChild(childName);
 			compositeRepositoryApplication.run();
+			if (show) {
+				compositeRepositoryApplication.showResult();
+			}
 		} catch (ProvisionException | URISyntaxException | IOException e) {
 			throw new MojoExecutionException("Error creating composite repository", e);
 		}
