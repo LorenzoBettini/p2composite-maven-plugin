@@ -41,7 +41,7 @@ When this plugin is used in a build that also uses Tycho, set `<extensions>true<
 
 ### `run`
 
-Creates or updates a composite repository. Use `childrenToAdd` to register child p2 repositories and `childrenToRemove` to remove children from an existing composite. With no children to add or remove, the goal creates an empty composite repository.
+Creates or updates a composite repository by recording child repository locations in its p2 metadata. It does not copy child repository files. Relative child locations are resolved against the composite repository's location, so the child repositories must already be present at the corresponding locations in the final deployed layout. Use `childrenToAdd` to register child p2 repositories and `childrenToRemove` to remove children from an existing composite. With no children to add or remove, the goal creates an empty composite repository.
 
 ```xml
 <plugin>
@@ -61,18 +61,18 @@ Creates or updates a composite repository. Use `childrenToAdd` to register child
   <configuration>
     <outputDirectory>${project.build.directory}/composite</outputDirectory>
     <childrenToAdd>
-      <childToAdd>file:/path/to/site-1</childToAdd>
+      <childToAdd>../site-1</childToAdd>
       <childToAdd>https://example.org/p2/site-2</childToAdd>
     </childrenToAdd>
   </configuration>
 </plugin>
 ```
 
-Replace the example locations with the URIs of your child repositories. To remove an existing child, configure it under `childrenToRemove`:
+Here, `../site-1` is relative to the composite repository directory. With the example output directory, the child repository must already be available at `${project.build.directory}/site-1`; `run` will not copy it there. The HTTPS location is an absolute URL and can refer to a remote repository. To remove an existing child, specify the same location used to add it. Relative removal locations are resolved against the composite repository location too. The goal removes the child URI from the composite metadata; it does not delete the child's local directory or files, or modify a remote repository:
 
 ```xml
 <childrenToRemove>
-  <childToRemove>file:/path/to/old-site</childToRemove>
+  <childToRemove>../site-1</childToRemove>
 </childrenToRemove>
 ```
 
@@ -140,8 +140,8 @@ All goals use `${project.build.directory}/compositerepo` as the default output d
 | --- | --- | --- | --- |
 | `outputDirectory` | `run`, `add-repository`, `copy-repository` | `${project.build.directory}/compositerepo` | Directory for the generated composite or copied repository. Maven user property: `outputDir`. |
 | `sourceDirectory` | `add-repository`, `copy-repository` | `${project.build.directory}/repository` | Repository directory to copy. Maven user property: `sourceDir`. |
-| `childrenToAdd` | `run` | Empty | p2 repository locations to add to the composite. |
-| `childrenToRemove` | `run` | Empty | Existing child locations to remove from the composite. |
+| `childrenToAdd` | `run` | Empty | Absolute or relative p2 repository locations to add. Relative locations are resolved against the composite repository's location. |
+| `childrenToRemove` | `run` | Empty | Existing child locations to remove from the composite. Use the same relative or absolute location used to add the child; relative locations are resolved against the composite repository's location. |
 | `name` | `run`, `add-repository` | `Composite Artifact Repository` | Name for the composite repository. |
 | `atomic` | `run`, `add-repository` | `false` | Whether loading the composite should fail if any child fails to load. |
 | `compressed` | `run`, `add-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. |
