@@ -44,7 +44,7 @@ jobs:
         run: mvn --show-version verify -Prun-its
 
       - name: Archive IT Results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ failure() || cancelled() }}
         with:
           name: it-results-${{ runner.os }}
