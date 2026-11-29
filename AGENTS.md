@@ -2,7 +2,7 @@
 
 ## Project layout
 - Single Maven plugin module: `p2composite-maven-plugin/` (no root `pom.xml`). Run Maven commands from that directory.
-- Java 17, Maven plugin packaging, Tycho/p2 (`p2-maven-plugin` ${tycho-version}=4.0.4 in pom). Main code: `src/main/java/io/github/lorenzobettini/p2utils/p2composite/`.
+- Java 21, Maven plugin packaging, Tycho/p2 (`p2-maven-plugin` ${tycho-version}=5.0.4 in pom). Main code: `src/main/java/io/github/lorenzobettini/p2utils/p2composite/`.
 - Mojos: `run` (`P2CompositeMojo`), `add-repository` (`P2CompositeAddRepositoryMojo`), `copy-repository` (`P2CopyRepositoryMojo`); shared base/config in `AbstractP2CompositeMojo`, app logic in `CustomCompositeRepositoryApplication`, copy helper in `P2CopyUtils`.
 
 ## Build and test commands
@@ -12,7 +12,9 @@ Run from `p2composite-maven-plugin/`:
 - Full verification including integration tests (CI command): `mvn --show-version verify -Prun-its`
 - Single IT: `mvn verify -Prun-its -Dinvoker.test=add-repository-it`
 
-CI (`.github/workflows/maven.yml`) runs on ubuntu/macos/windows with Java 17 and Maven 3.9.5; use Maven 3.9.x for Tycho 4 / invoker ITs.
+For toolchain/dependency upgrades (e.g., Java, Tycho, Maven, plugin versions), always run the full verification including integration tests (`mvn --show-version verify -Prun-its`) before considering the change complete; unit tests alone are not sufficient.
+
+CI (`.github/workflows/maven.yml`) runs on ubuntu/macos/windows with Java 21 and Maven 3.9.9; use Maven 3.9.9+ for Tycho 5 / invoker ITs.
 
 ## Test conventions and quirks
 - Unit tests use JUnit 4 + `MojoRule` (`maven-plugin-testing-harness`) + AssertJ; test POM resources live in `src/test/resources/`.
