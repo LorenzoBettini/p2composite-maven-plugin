@@ -16,7 +16,8 @@
 				<groupId>io.github.lorenzobettini.p2utils</groupId>
 				<artifactId>p2composite-maven-plugin</artifactId>
 				<configuration>
-					<copyAs>child1</copyAs>
+					<copyAs>latest</copyAs>
+					<replace>true</replace>
 					<sourceDirectory>target/myrepo</sourceDirectory>
 					<outputDirectory>target/customrepo</outputDirectory>
 				</configuration>

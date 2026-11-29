@@ -19,6 +19,7 @@
 					<childName>child1</childName>
 					<sourceDirectory>target/myrepo</sourceDirectory>
 					<outputDirectory>target/customrepo</outputDirectory>
+					<replace>true</replace>
 					<atomic>true</atomic>
 					<compressed>true</compressed>
 					<show>true</show>

@@ -9,6 +9,7 @@ import static org.junit.Assert.assertNotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.plugin.testing.MojoRule;
@@ -52,6 +53,8 @@ public class P2CompositeAddRepositoryMojoTest {
 		String outputFolder = "target/customrepo";
 		File pom = getPom(projectPath);
 		prepareSourceDirectory(TEST_REPOS, projectPath, "target", "myrepo");
+		File staleFile = new File(pom, outputFolder + "/child1/stale.txt");
+		FileUtils.writeStringToFile(staleFile, "remove me", StandardCharsets.UTF_8);
 		P2CompositeAddRepositoryMojo mojo = runMojo(pom);
 
 		assertThat(mojo.show).isTrue();
@@ -59,6 +62,7 @@ public class P2CompositeAddRepositoryMojoTest {
 		File expectedCopiedDirectory = new File(expectedOutputDirectory, "child1");
 		assertThat(expectedCopiedDirectory)
 			.isNotEmptyDirectory();
+		assertThat(staleFile).doesNotExist();
 		assertGeneratedCompositeFilesCompressed(expectedOutputDirectory);
 		assertGeneratedChildrenCompressed(expectedOutputDirectory, true, "child1");
 	}

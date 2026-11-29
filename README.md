@@ -103,7 +103,7 @@ Copies a p2 repository into a named child directory, then registers that child i
 </plugin>
 ```
 
-The source directory defaults to `${project.build.directory}/repository`; set `sourceDirectory` to use a different location. The goal copies its contents to `<outputDirectory>/<childName>` and registers `childName` as a child. The composite output directory defaults to `${project.build.directory}/compositerepo`, and the goal also writes `p2.index` there.
+The source directory defaults to `${project.build.directory}/repository`; set `sourceDirectory` to use a different location. The goal copies its contents to `<outputDirectory>/<childName>` and registers `childName` as a child. The composite output directory defaults to `${project.build.directory}/compositerepo`, and the goal also writes `p2.index` there. Copying merges by default; set `replace` to `true` to replace an existing child directory before registering it.
 
 ### `remove-repository`
 
@@ -152,12 +152,13 @@ Copies a repository into a named subdirectory under the output directory. Unlike
     </execution>
   </executions>
   <configuration>
-    <copyAs>1.0</copyAs>
+    <copyAs>latest</copyAs>
+    <replace>true</replace>
   </configuration>
 </plugin>
 ```
 
-The source directory defaults to `${project.build.directory}/repository`; set `sourceDirectory` to use a different location. The output directory defaults to `${project.build.directory}/compositerepo`, so this example copies to `target/compositerepo/1.0`.
+The source directory defaults to `${project.build.directory}/repository`; set `sourceDirectory` to use a different location. The output directory defaults to `${project.build.directory}/compositerepo`, so this example copies to `target/compositerepo/latest`. By default, copying merges into an existing destination and preserves destination-only files. Set `replace` to `true` to delete and recreate the destination, which is useful for stable names such as `latest`. The destination must remain under `outputDirectory` and must not overlap the source.
 
 ## Parameters
 
@@ -176,6 +177,7 @@ All goals use `${project.build.directory}/compositerepo` as the default output d
 | `childName` | `add-repository`, `remove-repository` | Required | Name of the child repository to add or remove. |
 | `failIfMissing` | `remove-repository` | `false` | Whether to fail if the local child directory does not exist. |
 | `copyAs` | `copy-repository` | Required | Name of the destination subdirectory for the copied repository. |
+| `replace` | `add-repository`, `copy-repository` | `false` | Replace the destination directory before copying instead of merging its contents. |
 
 `outputDir` and `sourceDir` can also be set on the Maven command line, for example `-DoutputDir=target/site`.
 
