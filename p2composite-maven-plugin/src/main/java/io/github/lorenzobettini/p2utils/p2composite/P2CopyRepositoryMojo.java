@@ -38,7 +38,7 @@ public class P2CopyRepositoryMojo extends AbstractMojo {
 
 	public void execute() throws MojoExecutionException {
 		try {
-			P2CopyUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, copyAs);
+			P2RepositoryFileUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, copyAs);
 		} catch (IOException e) {
 			throw new MojoExecutionException("Error creating composite repository", e);
 		}

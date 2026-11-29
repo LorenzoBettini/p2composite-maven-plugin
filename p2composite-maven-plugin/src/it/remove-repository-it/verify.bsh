@@ -1,0 +1,13 @@
+import java.io.File;
+import io.github.lorenzobettini.p2utils.p2composite.TestUtils;
+
+File expectedOutputDirectory = new File(basedir, "composite");
+TestUtils.assertGeneratedCompositeFilesCompressed(expectedOutputDirectory);
+String artifacts = TestUtils.getJarContents(expectedOutputDirectory, "compositeArtifacts.jar");
+String content = TestUtils.getJarContents(expectedOutputDirectory, "compositeContent.jar");
+if (artifacts.contains("<child location=") || content.contains("<child location=")) {
+	throw new AssertionError("Composite metadata still contains a child");
+}
+if (new File(expectedOutputDirectory, "child1").exists()) {
+	throw new AssertionError("Child repository directory still exists");
+}
