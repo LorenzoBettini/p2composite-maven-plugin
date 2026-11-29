@@ -11,6 +11,12 @@ updates:
       maven-plugin-updates:
         patterns:
          - "org.apache.maven.plugins:*"
+    ignore:
+      # Maven API versions are managed by the Tycho BOM.
+      - dependency-name: "org.apache.maven:maven-plugin-api"
+      - dependency-name: "org.apache.maven:maven-core"
+      - dependency-name: "org.apache.maven:maven-artifact"
+      - dependency-name: "org.apache.maven:maven-compat"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
