@@ -1,6 +1,5 @@
 package io.github.lorenzobettini.p2utils.p2composite;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -8,7 +7,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -46,11 +44,7 @@ public class P2CompositeRemoveRepositoryMojo extends AbstractP2CompositeMojo {
 			compositeRepositoryApplication.removeChild(childName);
 			compositeRepositoryApplication.run();
 			if (exists(childDirectory)) {
-				if (Files.isSymbolicLink(childDirectory)) {
-					Files.delete(childDirectory);
-				} else {
-					FileUtils.deleteDirectory(childDirectory.toFile());
-				}
+				P2RepositoryFileUtils.deleteDirectory(childDirectory);
 			}
 			if (show) {
 				compositeRepositoryApplication.showResult();

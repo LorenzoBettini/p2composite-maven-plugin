@@ -33,7 +33,7 @@ public class P2CompositeAddRepositoryMojo extends AbstractP2CompositeMojo {
 
 	public void execute() throws MojoExecutionException {
 		try {
-			P2CopyUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, childName);
+			P2RepositoryFileUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, childName);
 			compositeRepositoryApplication.addDestination(outputDirectory, name, atomic, compressed);
 			compositeRepositoryApplication.addChild(childName);
 			compositeRepositoryApplication.run();
