@@ -50,6 +50,16 @@ public abstract class AbstractP2CompositeMojo extends AbstractMojo {
 	protected boolean show;
 
 	@Inject
-	protected CustomCompositeRepositoryApplication compositeRepositoryApplication;
+	protected CompositeRepositoryService compositeRepositoryService;
+
+	protected CompositeRepositoryConfiguration compositeConfiguration() {
+		var configuration = new CompositeRepositoryConfiguration();
+		configuration.setOutputDirectory(outputDirectory);
+		configuration.setName(name);
+		configuration.setAtomic(atomic);
+		configuration.setCompressed(compressed);
+		configuration.setShow(show);
+		return configuration;
+	}
 
 }

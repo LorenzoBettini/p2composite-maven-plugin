@@ -40,14 +40,14 @@ public class P2CompositeRemoveRepositoryMojo extends AbstractP2CompositeMojo {
 			if (failIfMissing && !exists(childDirectory)) {
 				throw new MojoExecutionException("Child directory does not exist: " + childDirectory);
 			}
-			compositeRepositoryApplication.addDestination(outputDirectory, name, atomic, compressed);
-			compositeRepositoryApplication.removeChild(childName);
-			compositeRepositoryApplication.run();
+			var configuration = compositeConfiguration();
+			configuration.getChildrenToRemove().add(childName);
+			var application = compositeRepositoryService.run(configuration);
 			if (exists(childDirectory)) {
 				P2RepositoryFileUtils.deleteDirectory(childDirectory);
 			}
 			if (show) {
-				compositeRepositoryApplication.showResult();
+				application.showResult();
 			}
 		} catch (ProvisionException | URISyntaxException | IOException e) {
 			throw new MojoExecutionException("Error removing composite repository child " + childName, e);

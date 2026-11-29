@@ -34,11 +34,11 @@ public class P2CompositeAddRepositoryMojo extends AbstractP2CompositeMojo {
 	public void execute() throws MojoExecutionException {
 		try {
 			P2RepositoryFileUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, childName);
-			compositeRepositoryApplication.addDestination(outputDirectory, name, atomic, compressed);
-			compositeRepositoryApplication.addChild(childName);
-			compositeRepositoryApplication.run();
+			var configuration = compositeConfiguration();
+			configuration.getChildrenToAdd().add(childName);
+			var application = compositeRepositoryService.run(configuration);
 			if (show) {
-				compositeRepositoryApplication.showResult();
+				application.showResult();
 			}
 		} catch (ProvisionException | URISyntaxException | IOException e) {
 			throw new MojoExecutionException("Error creating composite repository", e);
