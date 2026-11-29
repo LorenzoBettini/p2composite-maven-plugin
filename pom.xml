@@ -21,9 +21,22 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.source>21</maven.compiler.source>
 		<maven.compiler.target>21</maven.compiler.target>
-		<maven.version>3.9.0</maven.version>
+		<!-- Keep aligned with Tycho's minimal-maven-version; imported BOM properties are not inherited. -->
+		<maven.min.version>3.9.9</maven.min.version>
 		<tycho-version>5.0.4</tycho-version>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.eclipse.tycho</groupId>
+				<artifactId>tycho</artifactId>
+				<version>${tycho-version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<build>
 		<pluginManagement><!-- lock down plugins versions to avoid using Maven
