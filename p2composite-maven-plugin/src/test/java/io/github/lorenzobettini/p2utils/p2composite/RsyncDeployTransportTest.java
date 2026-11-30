@@ -117,8 +117,8 @@ public class RsyncDeployTransportTest {
 		Files.writeString(remote.resolve("existing.txt"), "remote");
 		Files.writeString(source.resolve("new.txt"), "staged");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-git"), "deploy");
-		rule.setVariableValueToObject(mojo, "transport", "rsync");
+		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-rsync"), "deploy");
+		assertThat(mojo.getTransport()).isEqualTo("rsync");
 		rule.setVariableValueToObject(mojo, "remote", remote.toString());
 		rule.setVariableValueToObject(mojo, "stagingDirectory", staging.toFile());
 		rule.setVariableValueToObject(mojo, "dryRun", true);

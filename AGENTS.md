@@ -20,6 +20,7 @@ CI (`.github/workflows/maven.yml`) runs on ubuntu/macos/windows with Java 21 and
 
 ## Test conventions and quirks
 - Unit tests use JUnit 4 + `MojoRule` (`maven-plugin-testing-harness`) + AssertJ; test POM resources live in `src/test/resources/`.
+- Keep `MojoRule` project fixtures specific to the behavior under test. For deploy transport tests, use a dedicated fixture for each transport and assert the configured transport; do not load one transport's fixture and change its `transport` field in the test.
 - Integration tests use `maven-invoker-plugin` under `src/it/`, with `src/it/settings.xml`. Invoker runs `clean package` on cloned projects in `target/it` and executes `verify.bsh` (BeanShell) post-build.
 - IT `verify.bsh` scripts can import test classes because invoker is configured with `<addTestClassPath>true</addTestClassPath>`; reuse `io.github.lorenzobettini.p2utils.p2composite.TestUtils` for composite-repo assertions.
 - Invoker note from pom: if `mvn` is not standard, pass `-Dmaven.home=...` (without `bin`); for a specific JDK pass `-Dinvoker.javaHome=...` (its `bin/java` is used).
