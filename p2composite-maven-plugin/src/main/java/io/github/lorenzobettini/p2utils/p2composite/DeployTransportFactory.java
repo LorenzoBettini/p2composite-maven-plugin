@@ -14,7 +14,7 @@ final class DeployTransportFactory {
 			DeployGitConfiguration git, DeployRsyncConfiguration rsync, Log log) throws IOException {
 		return switch (type) {
 		case "local" -> new LocalDeployTransport(Path.of(remote).toAbsolutePath().normalize(), staging, log);
-		case "git" -> new GitDeployTransport(remote, branch, staging, git.getCommitMessage(), log);
+		case "git" -> new GitDeployTransport(remote, branch, staging, git.getCommitMessage(), git.getDepth(), log);
 		case "rsync" -> new RsyncDeployTransport(remote, staging, rsync, log);
 		default -> throw new IllegalArgumentException("Unsupported deploy transport: " + type);
 		};

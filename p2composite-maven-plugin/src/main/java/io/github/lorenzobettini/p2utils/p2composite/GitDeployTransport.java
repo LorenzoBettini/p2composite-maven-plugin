@@ -15,19 +15,21 @@ final class GitDeployTransport implements DeployTransport {
 	private final String branch;
 	private final Path staging;
 	private final String commitMessage;
+	private final int depth;
 	private final Log log;
 	private final Map<String, String> environment;
 
-	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, Log log) {
-		this(remote, branch, staging, commitMessage, log, Map.of());
+	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, int depth, Log log) {
+		this(remote, branch, staging, commitMessage, depth, log, Map.of());
 	}
 
 	// The environment override lets offline tests supply a Git identity without changing user configuration.
-	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, Log log, Map<String, String> environment) {
+	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, int depth, Log log, Map<String, String> environment) {
 		this.remote = remote;
 		this.branch = branch;
 		this.staging = staging;
 		this.commitMessage = commitMessage;
+		this.depth = depth;
 		this.log = log;
 		this.environment = environment;
 	}
@@ -36,6 +38,10 @@ final class GitDeployTransport implements DeployTransport {
 	public void fetch() throws IOException {
 		LocalDeployTransport.clearStaging(staging);
 		var command = new ArrayList<>(List.of("git", "clone"));
+		if (depth > 0) {
+			command.add("--depth=" + depth);
+			command.add("--no-single-branch");
+		}
 		command.add("--");
 		command.add(remote);
 		command.add(staging.toString());
@@ -45,7 +51,13 @@ final class GitDeployTransport implements DeployTransport {
 			if (head == 0) {
 				run("select branch", List.of("git", "-C", staging.toString(), "switch", branch));
 			} else {
-				run("create initial branch", List.of("git", "-C", staging.toString(), "switch", "-c", branch));
+				String remoteBranches = output("inspect remote branches", List.of("git", "-C", staging.toString(),
+						"for-each-ref", "--format=%(refname)", "refs/remotes/origin"));
+				if (!remoteBranches.isBlank()) {
+					run("select branch", List.of("git", "-C", staging.toString(), "switch", branch));
+				} else {
+					run("create initial branch", List.of("git", "-C", staging.toString(), "switch", "-c", branch));
+				}
 			}
 		}
 	}

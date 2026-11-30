@@ -68,7 +68,9 @@ public class P2DeployMojo extends AbstractMojo {
 	@Parameter
 	private List<DeployCompositeConfiguration> composites = new ArrayList<>();
 
-	/** Optional Git settings, including commitMessage. */
+	/** Optional Git settings: commitMessage defaults to "Update p2 composite site";
+	 * depth defaults to 1 (shallow clone), and 0 fetches full history. Git may
+	 * ignore shallow depth for a plain local filesystem remote. */
 	@Parameter
 	private DeployGitConfiguration git = new DeployGitConfiguration();
 
@@ -178,6 +180,9 @@ public class P2DeployMojo extends AbstractMojo {
 		requireText(remote, "remote");
 		if ("git".equals(transport)) {
 			requireText(git == null ? null : git.getCommitMessage(), "git.commitMessage");
+			if (git.getDepth() < 0) {
+				throw new MojoExecutionException("git.depth must not be negative");
+			}
 		}
 		try {
 			Path staging = requireDirectoryPath(stagingDirectory, "stagingDirectory");

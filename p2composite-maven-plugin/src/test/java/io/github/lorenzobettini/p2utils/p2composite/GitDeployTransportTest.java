@@ -123,6 +123,59 @@ public class GitDeployTransportTest {
 	}
 
 	@Test
+	public void shallowCloneAndFullCloneHaveDifferentHistory() throws Exception {
+		Path bare = bare("history.git");
+		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
+		for (int i = 1; i <= 3; i++) {
+			GitDeployTransport deploy = transport(bare, null, staging, "Commit " + i);
+			deploy.fetch();
+			Files.writeString(staging.resolve("site.txt"), "version " + i);
+			deploy.publish();
+		}
+		String remote = bare.toUri().toString();
+		new GitDeployTransport(remote, null, staging, "Unused", 1, new SystemStreamLog(), identity).fetch();
+		assertThat(git("-C", staging.toString(), "rev-list", "--count", "HEAD")).isEqualTo("1");
+		assertThat(Files.exists(staging.resolve(".git/shallow"))).isTrue();
+		new GitDeployTransport(remote, null, staging, "Unused", 0, new SystemStreamLog(), identity).fetch();
+		assertThat(git("-C", staging.toString(), "rev-list", "--count", "HEAD")).isEqualTo("3");
+		assertThat(Files.exists(staging.resolve(".git/shallow"))).isFalse();
+	}
+
+	@Test
+	public void shallowCloneSelectsNonDefaultBranchFromFileRemote() throws Exception {
+		Path bare = bare("shallow-branches.git");
+		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
+		GitDeployTransport initial = transport(bare, null, staging, "Initial");
+		initial.fetch();
+		Files.writeString(staging.resolve("site.txt"), "main");
+		initial.publish();
+		git("--git-dir=" + bare, "branch", "release", "HEAD");
+		GitDeployTransport release = new GitDeployTransport(bare.toUri().toString(), "release", staging,
+				"Release", 1, new SystemStreamLog(), identity);
+		release.fetch();
+		assertThat(git("-C", staging.toString(), "branch", "--show-current")).isEqualTo("release");
+		Files.writeString(staging.resolve("site.txt"), "release");
+		release.publish();
+		assertThat(git("--git-dir=" + bare, "show", "release:site.txt")).isEqualTo("release");
+		assertThat(git("--git-dir=" + bare, "show", "HEAD:site.txt")).isEqualTo("main");
+	}
+
+	@Test
+	public void doesNotCreateMissingBranchOnNonemptyRemoteWithUnbornDefault() throws Exception {
+		Path bare = bare("unborn-default.git");
+		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
+		GitDeployTransport initial = transport(bare, "release", staging, "Initial");
+		initial.fetch();
+		Files.writeString(staging.resolve("site.txt"), "release");
+		initial.publish();
+		GitDeployTransport existing = transport(bare, "release", staging, "Unused");
+		existing.fetch();
+		assertThat(git("-C", staging.toString(), "branch", "--show-current")).isEqualTo("release");
+		GitDeployTransport missing = transport(bare, "missing", staging, "Unused");
+		assertThatThrownBy(missing::fetch).isInstanceOf(IOException.class).hasMessageContaining("git select branch failed");
+	}
+
+	@Test
 	public void reportsCloneAndPushFailures() throws Exception {
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
 		GitDeployTransport missing = transport(temporaryFolder.getRoot().toPath().resolve("missing.git"), null, staging, "Unused");
@@ -157,6 +210,18 @@ public class GitDeployTransportTest {
 		mojo.execute();
 		assertThat(Files.readString(staging.resolve("latest/p2.index"))).isEqualTo("site");
 		assertThat(git("--git-dir=" + bare, "for-each-ref", "--format=%(refname)", "refs/heads")).isEmpty();
+	}
+
+	@Test
+	public void negativeDepthIsRejectedBeforeFetch() throws Exception {
+		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
+		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-git"), "deploy");
+		assertThat(mojo.getGit().getDepth()).isEqualTo(1);
+		rule.setVariableValueToObject(mojo, "remote", temporaryFolder.getRoot().toPath().resolve("missing.git").toString());
+		rule.setVariableValueToObject(mojo, "stagingDirectory", staging.toFile());
+		mojo.getGit().setDepth(-1);
+		assertThatThrownBy(mojo::execute).hasMessageContaining("git.depth must not be negative");
+		assertThat(Files.exists(staging)).isFalse();
 	}
 
 	@Test
@@ -209,7 +274,7 @@ public class GitDeployTransportTest {
 	}
 
 	private GitDeployTransport transport(Path bare, String branch, Path staging, String commitMessage) {
-		return new GitDeployTransport(bare.toString(), branch, staging, commitMessage, new SystemStreamLog(), identity);
+		return new GitDeployTransport(bare.toString(), branch, staging, commitMessage, 1, new SystemStreamLog(), identity);
 	}
 
 	private String git(String... arguments) throws Exception {
