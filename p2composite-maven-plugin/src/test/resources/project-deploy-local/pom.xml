@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<groupId>io.github.lorenzobettini.p2utils</groupId>
-	<artifactId>project-deploy-defaults</artifactId>
+	<artifactId>project-deploy-local</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 
 	<build>
@@ -14,8 +14,8 @@
 				<groupId>io.github.lorenzobettini.p2utils</groupId>
 				<artifactId>p2composite-maven-plugin</artifactId>
 				<configuration>
-					<transport>git</transport>
-					<remote>file:///tmp/site.git</remote>
+					<transport>local</transport>
+					<remote>${project.build.directory}/remote</remote>
 					<copies>
 						<copy>
 							<copyAs>latest</copyAs>

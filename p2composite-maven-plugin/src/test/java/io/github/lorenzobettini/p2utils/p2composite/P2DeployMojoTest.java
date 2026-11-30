@@ -76,7 +76,7 @@ public class P2DeployMojoTest {
 
 	@Test
 	public void missingOptionalValuesUseDocumentedDefaults() throws Exception {
-		P2DeployMojo mojo = lookup("project-deploy-defaults");
+		P2DeployMojo mojo = lookup("project-deploy-git");
 		assertThat(mojo.getBranch()).isNull();
 		assertThat(mojo.isDryRun()).isFalse();
 		assertPathEndsWith(mojo.getStagingDirectory(), "target", "p2-staging");
@@ -101,7 +101,7 @@ public class P2DeployMojoTest {
 
 	@Test
 	public void rejectsInvalidTransportAndRequiredFields() throws Exception {
-		P2DeployMojo mojo = lookup("project-deploy-defaults");
+		P2DeployMojo mojo = lookup("project-deploy-git");
 		rule.setVariableValueToObject(mojo, "transport", "ftp");
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("transport");
 		rule.setVariableValueToObject(mojo, "transport", "git");
@@ -117,7 +117,7 @@ public class P2DeployMojoTest {
 
 	@Test
 	public void rejectsInvalidKeepAndUnsafePaths() throws Exception {
-		P2DeployMojo mojo = lookup("project-deploy-defaults");
+		P2DeployMojo mojo = lookup("project-deploy-git");
 		mojo.getComposites().get(0).setKeep(0);
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("keep must be positive");
 		mojo.getComposites().get(0).setKeep(null);
@@ -129,13 +129,13 @@ public class P2DeployMojoTest {
 		mojo.getCopies().get(0).setCopyAs("latest");
 		rule.setVariableValueToObject(mojo, "stagingDirectory", mojo.getStagingDirectory().toPath().getRoot().toFile());
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("stagingDirectory");
-		rule.setVariableValueToObject(mojo, "stagingDirectory", new File("target/test-classes/project-deploy-defaults/src"));
+		rule.setVariableValueToObject(mojo, "stagingDirectory", new File("target/test-classes/project-deploy-git/src"));
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("stagingDirectory inside the project");
 	}
 
 	@Test
 	public void rejectsOutputThroughEscapingSymbolicLink() throws Exception {
-		P2DeployMojo mojo = lookup("project-deploy-defaults");
+		P2DeployMojo mojo = lookup("project-deploy-git");
 		Path staging = mojo.getStagingDirectory().toPath();
 		Files.createDirectories(staging);
 		Path link = staging.resolve("escape");
@@ -519,8 +519,8 @@ public class P2DeployMojoTest {
 	}
 
 	private P2DeployMojo localMojo(Path remote) throws Exception {
-		P2DeployMojo mojo = lookup("project-deploy-defaults");
-		rule.setVariableValueToObject(mojo, "transport", "local");
+		P2DeployMojo mojo = lookup("project-deploy-local");
+		assertThat(mojo.getTransport()).isEqualTo("local");
 		rule.setVariableValueToObject(mojo, "remote", remote.toString());
 		rule.setVariableValueToObject(mojo, "stagingDirectory", temporaryFolder.getRoot().toPath().resolve("staging").toFile());
 		return mojo;

@@ -121,8 +121,8 @@ public class GitDeployTransportTest {
 		Path source = temporaryFolder.newFolder("source").toPath();
 		Files.writeString(source.resolve("p2.index"), "site");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-defaults"), "deploy");
-		rule.setVariableValueToObject(mojo, "transport", "git");
+		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-git"), "deploy");
+		assertThat(mojo.getTransport()).isEqualTo("git");
 		rule.setVariableValueToObject(mojo, "remote", bare.toString());
 		rule.setVariableValueToObject(mojo, "stagingDirectory", staging.toFile());
 		rule.setVariableValueToObject(mojo, "dryRun", true);
@@ -161,8 +161,8 @@ public class GitDeployTransportTest {
 	}
 
 	private P2DeployMojo gitMojo(Path bare, Path staging, Path source, String child) throws Exception {
-		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-defaults"), "deploy");
-		rule.setVariableValueToObject(mojo, "transport", "git");
+		P2DeployMojo mojo = rule.lookupConfiguredMojo(new File("target/test-classes/project-deploy-git"), "deploy");
+		assertThat(mojo.getTransport()).isEqualTo("git");
 		rule.setVariableValueToObject(mojo, "remote", bare.toString());
 		rule.setVariableValueToObject(mojo, "stagingDirectory", staging.toFile());
 		rule.setVariableValueToObject(mojo, "dryRun", true);
