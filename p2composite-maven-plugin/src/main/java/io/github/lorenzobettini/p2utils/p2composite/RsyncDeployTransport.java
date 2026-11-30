@@ -1,8 +1,11 @@
 package io.github.lorenzobettini.p2utils.p2composite;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,16 +13,32 @@ import org.apache.maven.plugin.logging.Log;
 
 /** Rsync transport. Rsync interprets the remote and its configured remote shell. */
 final class RsyncDeployTransport implements DeployTransport {
+	private static final int OUTPUT_TAIL_LINES = 20;
+	private static final int OUTPUT_TAIL_LINE_LENGTH = 256;
+
+	@FunctionalInterface
+	interface ProcessLauncher {
+		Process start(List<String> command) throws IOException;
+	}
+
 	private final String remote;
 	private final Path staging;
 	private final DeployRsyncConfiguration configuration;
 	private final Log log;
+	private final ProcessLauncher processLauncher;
 
 	RsyncDeployTransport(String remote, Path staging, DeployRsyncConfiguration configuration, Log log) {
+		this(remote, staging, configuration, log,
+				command -> new ProcessBuilder(command).redirectErrorStream(true).start());
+	}
+
+	RsyncDeployTransport(String remote, Path staging, DeployRsyncConfiguration configuration, Log log,
+			ProcessLauncher processLauncher) {
 		this.remote = remote;
 		this.staging = staging;
 		this.configuration = configuration;
 		this.log = log;
+		this.processLauncher = processLauncher;
 	}
 
 	@Override
@@ -62,13 +81,25 @@ final class RsyncDeployTransport implements DeployTransport {
 	private void run(String action, List<String> command) throws IOException {
 		Process process;
 		try {
-			process = new ProcessBuilder(command).redirectErrorStream(true).start();
+			process = processLauncher.start(command);
 		} catch (IOException e) {
-			throw new IOException("Unable to start rsync " + action + ": " + e.getMessage(), e);
+			throw new IOException("Unable to start rsync " + action + ": "
+					+ e.getMessage().replace(remote, "[remote]"), e);
 		}
-		String output;
-		try (var stream = process.getInputStream()) {
-			output = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace(remote, "[remote]").trim();
+		var outputTail = new ArrayDeque<String>(OUTPUT_TAIL_LINES);
+		try (var reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+			String line;
+			while ((line = reader.readLine()) != null) {
+				String safeLine = line.replace(remote, "[remote]");
+				if (!safeLine.isBlank()) {
+					log.info("rsync " + action + ": " + safeLine);
+					if (outputTail.size() == OUTPUT_TAIL_LINES) {
+						outputTail.removeFirst();
+					}
+					outputTail.addLast(safeLine.length() > OUTPUT_TAIL_LINE_LENGTH
+							? safeLine.substring(0, OUTPUT_TAIL_LINE_LENGTH) + "..." : safeLine);
+				}
+			}
 		}
 		int status;
 		try {
@@ -80,10 +111,7 @@ final class RsyncDeployTransport implements DeployTransport {
 		}
 		if (status != 0) {
 			throw new IOException("rsync " + action + " failed (exit " + status + ")"
-					+ (output.isEmpty() ? "" : ": " + output));
-		}
-		if (!output.isEmpty()) {
-			log.info("rsync " + action + ": " + output);
+					+ (outputTail.isEmpty() ? "" : ": " + String.join(" | ", outputTail)));
 		}
 	}
 }
