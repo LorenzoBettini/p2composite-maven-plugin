@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.DosFileAttributeView;
 import java.util.List;
 import java.util.Map;
 
@@ -33,6 +34,26 @@ public class GitDeployTransportTest {
 	private final Map<String, String> identity = Map.of(
 			"GIT_AUTHOR_NAME", "P2 Test", "GIT_AUTHOR_EMAIL", "p2@example.invalid",
 			"GIT_COMMITTER_NAME", "P2 Test", "GIT_COMMITTER_EMAIL", "p2@example.invalid");
+
+	@Test
+	public void clearsReadOnlyGitObjectsBeforeCloningAgain() throws Exception {
+		Path bare = bare("read-only.git");
+		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
+		GitDeployTransport first = transport(bare, null, staging);
+		first.fetch();
+		Files.writeString(staging.resolve("site.txt"), "content");
+		first.publish("Initial site");
+		try (var files = Files.walk(staging.resolve(".git/objects"))) {
+			Path object = files.filter(Files::isRegularFile).findFirst().orElseThrow();
+			DosFileAttributeView dos = Files.getFileAttributeView(object, DosFileAttributeView.class);
+			if (dos != null) {
+				assertThat(object.toFile().setWritable(true)).isTrue();
+				dos.setReadOnly(true);
+			}
+		}
+		transport(bare, null, staging).fetch();
+		assertThat(Files.readString(staging.resolve("site.txt"))).isEqualTo("content");
+	}
 
 	@Test
 	public void firstSecondAndNoOpDeployment() throws Exception {
