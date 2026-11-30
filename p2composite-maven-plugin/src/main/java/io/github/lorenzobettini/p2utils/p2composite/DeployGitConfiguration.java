@@ -1,0 +1,14 @@
+package io.github.lorenzobettini.p2utils.p2composite;
+
+/** Optional Git publication settings. */
+public class DeployGitConfiguration {
+	private String commitMessage = "Update p2 composite site";
+
+	public String getCommitMessage() {
+		return commitMessage;
+	}
+
+	public void setCommitMessage(String commitMessage) {
+		this.commitMessage = commitMessage;
+	}
+}
