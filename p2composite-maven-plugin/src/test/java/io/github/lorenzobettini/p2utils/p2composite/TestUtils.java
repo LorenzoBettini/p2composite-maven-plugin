@@ -64,10 +64,12 @@ public class TestUtils {
 	}
 
 	public static String getJarContents(File expectedOutputDirectory, String jarFileName) throws IOException {
-		var jarFile = new JarFile(new File(expectedOutputDirectory, jarFileName));
-		var jarEntry = jarFile.getJarEntry(jarFile.entries().nextElement().getName());
-		var is = jarFile.getInputStream(jarEntry);
-		return new String(is.readAllBytes());
+		try (var jarFile = new JarFile(new File(expectedOutputDirectory, jarFileName))) {
+			var jarEntry = jarFile.getJarEntry(jarFile.entries().nextElement().getName());
+			try (var input = jarFile.getInputStream(jarEntry)) {
+				return new String(input.readAllBytes());
+			}
+		}
 	}
 
 	public static void assertGeneratedChildrenDoNotContain(File expectedOutputDirectory, String... nonExpectedChildren) {
