@@ -10,27 +10,30 @@ import java.util.Map;
 import org.apache.maven.plugin.logging.Log;
 
 /** Fresh-clone Git transport. Git interprets the remote and obtains credentials itself. */
-final class GitDeployTransport {
+final class GitDeployTransport implements DeployTransport {
 	private final String remote;
 	private final String branch;
 	private final Path staging;
+	private final String commitMessage;
 	private final Log log;
 	private final Map<String, String> environment;
 
-	GitDeployTransport(String remote, String branch, Path staging, Log log) {
-		this(remote, branch, staging, log, Map.of());
+	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, Log log) {
+		this(remote, branch, staging, commitMessage, log, Map.of());
 	}
 
 	// The environment override lets offline tests supply a Git identity without changing user configuration.
-	GitDeployTransport(String remote, String branch, Path staging, Log log, Map<String, String> environment) {
+	GitDeployTransport(String remote, String branch, Path staging, String commitMessage, Log log, Map<String, String> environment) {
 		this.remote = remote;
 		this.branch = branch;
 		this.staging = staging;
+		this.commitMessage = commitMessage;
 		this.log = log;
 		this.environment = environment;
 	}
 
-	void fetch() throws IOException {
+	@Override
+	public void fetch() throws IOException {
 		LocalDeployTransport.clearStaging(staging);
 		var command = new ArrayList<>(List.of("git", "clone"));
 		command.add("--");
@@ -47,13 +50,13 @@ final class GitDeployTransport {
 		}
 	}
 
-	/** Returns false for an unchanged site; in that case neither commit nor push runs. */
-	boolean publish(String commitMessage) throws IOException {
+	@Override
+	public void publish() throws IOException {
 		run("add", List.of("git", "-C", staging.toString(), "add", "-A"));
 		int diff = run("diff", List.of("git", "-C", staging.toString(), "diff", "--cached", "--quiet", "--exit-code"), 0, 1);
 		if (diff == 0) {
 			log.info("Git site is unchanged; commit and push skipped");
-			return false;
+			return;
 		}
 		String pushBranch = branch;
 		if (pushBranch == null || pushBranch.isBlank()) {
@@ -61,7 +64,6 @@ final class GitDeployTransport {
 		}
 		run("commit", List.of("git", "-C", staging.toString(), "commit", "-m", commitMessage));
 		run("push", List.of("git", "-C", staging.toString(), "push", "origin", "HEAD:refs/heads/" + pushBranch));
-		return true;
 	}
 
 	private void run(String action, List<String> command) throws IOException {

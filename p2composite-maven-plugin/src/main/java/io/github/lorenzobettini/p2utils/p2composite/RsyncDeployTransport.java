@@ -9,7 +9,7 @@ import java.util.List;
 import org.apache.maven.plugin.logging.Log;
 
 /** Rsync transport. Rsync interprets the remote and its configured remote shell. */
-final class RsyncDeployTransport {
+final class RsyncDeployTransport implements DeployTransport {
 	private final String remote;
 	private final Path staging;
 	private final DeployRsyncConfiguration configuration;
@@ -22,12 +22,15 @@ final class RsyncDeployTransport {
 		this.log = log;
 	}
 
-	void fetch() throws IOException {
+	@Override
+	public void fetch() throws IOException {
 		LocalDeployTransport.clearStaging(staging);
 		run("download", downloadCommand());
 	}
 
-	void publish() throws IOException {
+	@Override
+	public void publish() throws IOException {
+		log.info("Publishing staged site with rsync");
 		run("upload", uploadCommand());
 	}
 

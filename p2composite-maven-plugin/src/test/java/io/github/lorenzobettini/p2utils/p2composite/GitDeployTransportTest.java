@@ -39,10 +39,10 @@ public class GitDeployTransportTest {
 	public void clearsReadOnlyGitObjectsBeforeCloningAgain() throws Exception {
 		Path bare = bare("read-only.git");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		GitDeployTransport first = transport(bare, null, staging);
+		GitDeployTransport first = transport(bare, null, staging, "Initial site");
 		first.fetch();
 		Files.writeString(staging.resolve("site.txt"), "content");
-		first.publish("Initial site");
+		first.publish();
 		try (var files = Files.walk(staging.resolve(".git/objects"))) {
 			Path object = files.filter(Files::isRegularFile).findFirst().orElseThrow();
 			DosFileAttributeView dos = Files.getFileAttributeView(object, DosFileAttributeView.class);
@@ -51,7 +51,7 @@ public class GitDeployTransportTest {
 				dos.setReadOnly(true);
 			}
 		}
-		transport(bare, null, staging).fetch();
+		transport(bare, null, staging, "Unused").fetch();
 		assertThat(Files.readString(staging.resolve("site.txt"))).isEqualTo("content");
 	}
 
@@ -59,30 +59,31 @@ public class GitDeployTransportTest {
 	public void firstSecondAndNoOpDeployment() throws Exception {
 		Path bare = bare("site.git");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		GitDeployTransport first = transport(bare, null, staging);
+		GitDeployTransport first = transport(bare, null, staging, "First site");
 		first.fetch();
 		Files.writeString(staging.resolve("obsolete.txt"), "old");
 		Files.createDirectories(staging.resolve("releases/1.0"));
 		Files.writeString(staging.resolve("releases/1.0/p2.index"), "old");
-		assertThat(first.publish("First site")).isTrue();
+		first.publish();
 		String firstHead = git("--git-dir=" + bare, "rev-parse", "HEAD");
+		assertThat(git("--git-dir=" + bare, "log", "-1", "--format=%s")).isEqualTo("First site");
 		assertThat(git("--git-dir=" + bare, "show", "HEAD:obsolete.txt")).isEqualTo("old");
 
-		GitDeployTransport second = transport(bare, null, staging);
+		GitDeployTransport second = transport(bare, null, staging, "Second site");
 		second.fetch();
 		assertThat(Files.exists(staging.resolve("releases/1.0/p2.index"))).isTrue();
 		Files.delete(staging.resolve("obsolete.txt"));
 		Files.delete(staging.resolve("releases/1.0/p2.index"));
 		Files.delete(staging.resolve("releases/1.0"));
 		Files.writeString(staging.resolve("current.txt"), "new");
-		assertThat(second.publish("Second site")).isTrue();
+		second.publish();
 		String secondHead = git("--git-dir=" + bare, "rev-parse", "HEAD");
 		assertThat(secondHead).isNotEqualTo(firstHead);
 		assertThat(git("--git-dir=" + bare, "ls-tree", "-r", "--name-only", "HEAD")).contains("current.txt").doesNotContain("obsolete.txt", "releases/1.0");
 
-		GitDeployTransport noOp = transport(bare, null, staging);
+		GitDeployTransport noOp = transport(bare, null, staging, "Should not commit");
 		noOp.fetch();
-		assertThat(noOp.publish("Should not commit")).isFalse();
+		noOp.publish();
 		assertThat(git("--git-dir=" + bare, "rev-parse", "HEAD")).isEqualTo(secondHead);
 	}
 
@@ -90,14 +91,14 @@ public class GitDeployTransportTest {
 	public void selectsExistingBranchAndDoesNotPushDryRun() throws Exception {
 		Path bare = bare("branches.git");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		GitDeployTransport main = transport(bare, null, staging);
+		GitDeployTransport main = transport(bare, null, staging, "Initial");
 		main.fetch();
 		Files.writeString(staging.resolve("original.txt"), "main");
-		main.publish("Initial");
+		main.publish();
 		String mainHead = git("--git-dir=" + bare, "rev-parse", "HEAD");
 		git("--git-dir=" + bare, "branch", "release", "HEAD");
 
-		GitDeployTransport release = transport(bare, "release", staging);
+		GitDeployTransport release = transport(bare, "release", staging, "Release update");
 		release.fetch();
 		Files.writeString(staging.resolve("draft.txt"), "staged only");
 		assertThat(git("--git-dir=" + bare, "rev-parse", "refs/heads/release")).isEqualTo(mainHead);
@@ -105,7 +106,7 @@ public class GitDeployTransportTest {
 		release.fetch();
 		assertThat(Files.exists(staging.resolve("draft.txt"))).isFalse();
 		Files.writeString(staging.resolve("released.txt"), "release");
-		assertThat(release.publish("Release update")).isTrue();
+		release.publish();
 		assertThat(git("--git-dir=" + bare, "rev-parse", "HEAD")).isEqualTo(mainHead);
 		assertThat(git("--git-dir=" + bare, "show", "release:released.txt")).isEqualTo("release");
 	}
@@ -114,25 +115,25 @@ public class GitDeployTransportTest {
 	public void initialDeploymentCanSelectNewBranch() throws Exception {
 		Path bare = bare("new-branch.git");
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		GitDeployTransport transport = transport(bare, "release", staging);
+		GitDeployTransport transport = transport(bare, "release", staging, "Initial release");
 		transport.fetch();
 		Files.writeString(staging.resolve("site.txt"), "release");
-		assertThat(transport.publish("Initial release")).isTrue();
+		transport.publish();
 		assertThat(git("--git-dir=" + bare, "show", "release:site.txt")).isEqualTo("release");
 	}
 
 	@Test
 	public void reportsCloneAndPushFailures() throws Exception {
 		Path staging = temporaryFolder.getRoot().toPath().resolve("stage");
-		GitDeployTransport missing = transport(temporaryFolder.getRoot().toPath().resolve("missing.git"), null, staging);
+		GitDeployTransport missing = transport(temporaryFolder.getRoot().toPath().resolve("missing.git"), null, staging, "Unused");
 		assertThatThrownBy(missing::fetch).isInstanceOf(IOException.class).hasMessageContaining("git clone failed");
 
 		Path bare = bare("failure.git");
-		GitDeployTransport transport = transport(bare, null, staging);
+		GitDeployTransport transport = transport(bare, null, staging, "Cannot push");
 		transport.fetch();
 		Files.writeString(staging.resolve("site.txt"), "content");
 		git("-C", staging.toString(), "remote", "set-url", "origin", temporaryFolder.getRoot().toPath().resolve("missing.git").toString());
-		assertThatThrownBy(() -> transport.publish("Cannot push"))
+		assertThatThrownBy(transport::publish)
 				.isInstanceOf(IOException.class).hasMessageContaining("git push failed");
 	}
 
@@ -169,14 +170,14 @@ public class GitDeployTransportTest {
 
 		P2DeployMojo first = gitMojo(bare, staging, source, "releases/1.0");
 		first.execute();
-		assertThat(transport(bare, null, staging).publish("First release")).isTrue();
+		transport(bare, null, staging, "First release").publish();
 		assertThat(git("--git-dir=" + bare, "ls-tree", "-r", "--name-only", "HEAD"))
 				.contains("releases/1.0/compositeArtifacts.xml");
 
 		P2DeployMojo second = gitMojo(bare, staging, source, "releases/1.1");
 		second.execute();
 		assertThat(Files.exists(staging.resolve("releases/1.0"))).isFalse();
-		assertThat(transport(bare, null, staging).publish("Second release")).isTrue();
+		transport(bare, null, staging, "Second release").publish();
 		String tree = git("--git-dir=" + bare, "ls-tree", "-r", "--name-only", "HEAD");
 		assertThat(tree).contains("releases/1.1/compositeArtifacts.xml").doesNotContain("releases/1.0");
 	}
@@ -207,8 +208,8 @@ public class GitDeployTransportTest {
 		return path;
 	}
 
-	private GitDeployTransport transport(Path bare, String branch, Path staging) {
-		return new GitDeployTransport(bare.toString(), branch, staging, new SystemStreamLog(), identity);
+	private GitDeployTransport transport(Path bare, String branch, Path staging, String commitMessage) {
+		return new GitDeployTransport(bare.toString(), branch, staging, commitMessage, new SystemStreamLog(), identity);
 	}
 
 	private String git(String... arguments) throws Exception {

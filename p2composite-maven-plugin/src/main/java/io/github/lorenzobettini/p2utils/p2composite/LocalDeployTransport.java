@@ -12,14 +12,18 @@ import java.nio.file.attribute.DosFileAttributeView;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.apache.maven.plugin.logging.Log;
+
 /** Directory transport for offline deployment tests. Both roots must already exist or be safe to create. */
-final class LocalDeployTransport {
+final class LocalDeployTransport implements DeployTransport {
 	private final Path remote;
 	private final Path staging;
+	private final Log log;
 
-	LocalDeployTransport(Path remote, Path staging) throws IOException {
+	LocalDeployTransport(Path remote, Path staging, Log log) throws IOException {
 		this.remote = remote;
 		this.staging = staging;
+		this.log = log;
 		if (!Files.isDirectory(remote) || Files.isSymbolicLink(remote)) {
 			throw new IOException("Local remote must be an existing, non-symbolic-link directory: " + remote);
 		}
@@ -30,18 +34,19 @@ final class LocalDeployTransport {
 		}
 	}
 
-	boolean overlapsStaging(Path path) throws IOException {
-		Path realPath = resolveExistingPath(path);
-		Path realStaging = resolveExistingPath(staging);
-		return realPath.startsWith(realStaging) || realStaging.startsWith(realPath);
-	}
-
-	void fetch() throws IOException {
+	@Override
+	public void fetch() throws IOException {
 		clearStaging(staging);
 		copyTree(remote, staging);
 	}
 
-	void publish() throws IOException {
+	@Override
+	public void publish() throws IOException {
+		if (isUnchanged()) {
+			log.info("Local site is unchanged; publication skipped");
+			return;
+		}
+		log.info("Publishing staged site to local directory " + remote);
 		// A remote symlink added after fetch must not turn a local publish into an outside write.
 		if (Files.isSymbolicLink(remote) || !Files.isDirectory(remote)) {
 			throw new IOException("Local remote changed during deployment: " + remote);
@@ -50,7 +55,7 @@ final class LocalDeployTransport {
 		copyTree(staging, remote);
 	}
 
-	boolean isUnchanged() throws IOException {
+	private boolean isUnchanged() throws IOException {
 		Map<Path, Path> remoteFiles = filesByRelativePath(remote);
 		Map<Path, Path> stagedFiles = filesByRelativePath(staging);
 		if (!remoteFiles.keySet().equals(stagedFiles.keySet())) {

@@ -93,28 +93,18 @@ public class P2DeployMojo extends AbstractMojo {
 		validateConfiguration();
 		try {
 			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();
-			Path localRemote = "local".equals(transport) ? Path.of(remote).toAbsolutePath().normalize() : null;
-			LocalDeployTransport local = localRemote == null ? null : new LocalDeployTransport(localRemote, staging);
-			GitDeployTransport gitTransport = "git".equals(transport)
-					? new GitDeployTransport(remote, branch, staging, getLog()) : null;
-			RsyncDeployTransport rsyncTransport = "rsync".equals(transport)
-					? new RsyncDeployTransport(remote, staging, rsync, getLog()) : null;
+			DeployTransport deployTransport = DeployTransportFactory.create(transport, remote, branch, staging,
+					git, rsync, getLog());
+			Path canonicalStaging = resolveExistingPath(staging);
 			for (var copy : copies) {
 				Path source = copy.getSourceDirectory().toPath().toAbsolutePath().normalize();
-				if ((local != null && local.overlapsStaging(source))
-						|| ((gitTransport != null || rsyncTransport != null) && (resolveExistingPath(source).startsWith(resolveExistingPath(staging))
-								|| resolveExistingPath(staging).startsWith(resolveExistingPath(source))))) {
+				Path canonicalSource = resolveExistingPath(source);
+				if (canonicalSource.startsWith(canonicalStaging) || canonicalStaging.startsWith(canonicalSource)) {
 					throw new MojoExecutionException("Copy source must not overlap stagingDirectory: " + source);
 				}
 			}
 			getLog().info("Fetching existing " + transport + " site into " + staging);
-			if (local != null) {
-				local.fetch();
-			} else if (gitTransport != null) {
-				gitTransport.fetch();
-			} else {
-				rsyncTransport.fetch();
-			}
+			deployTransport.fetch();
 			for (var copy : copies) {
 				validateConfiguration();
 				getLog().info("Copying " + copy.getSourceDirectory() + " to " + copy.getCopyAs()
@@ -166,16 +156,8 @@ public class P2DeployMojo extends AbstractMojo {
 			cleanup.delete(deletions);
 			if (dryRun) {
 				getLog().info("Dry run: staged site at " + staging + "; publication skipped");
-			} else if (gitTransport != null) {
-				gitTransport.publish(git.getCommitMessage());
-			} else if (rsyncTransport != null) {
-				getLog().info("Publishing staged site with rsync");
-				rsyncTransport.publish();
-			} else if (local.isUnchanged()) {
-				getLog().info("Local site is unchanged; publication skipped");
 			} else {
-				getLog().info("Publishing staged site to local directory " + localRemote);
-				local.publish();
+				deployTransport.publish();
 			}
 		} catch (IOException | URISyntaxException | ProvisionException | InvalidPathException e) {
 			throw new MojoExecutionException("Error deploying p2 site: " + e.getMessage(), e);
