@@ -84,19 +84,18 @@ public class P2DeployMojo extends AbstractMojo {
 	@Override
 	public void execute() throws MojoExecutionException {
 		validateConfiguration();
-		if ("rsync".equals(transport)) {
-			throw new MojoExecutionException("transport '" + transport + "' is not supported yet");
-		}
 		try {
 			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();
 			Path localRemote = "local".equals(transport) ? Path.of(remote).toAbsolutePath().normalize() : null;
 			LocalDeployTransport local = localRemote == null ? null : new LocalDeployTransport(localRemote, staging);
 			GitDeployTransport gitTransport = "git".equals(transport)
 					? new GitDeployTransport(remote, branch, staging, getLog()) : null;
+			RsyncDeployTransport rsyncTransport = "rsync".equals(transport)
+					? new RsyncDeployTransport(remote, staging, rsync, getLog()) : null;
 			for (var copy : copies) {
 				Path source = copy.getSourceDirectory().toPath().toAbsolutePath().normalize();
 				if ((local != null && local.overlapsStaging(source))
-						|| (gitTransport != null && (resolveExistingPath(source).startsWith(resolveExistingPath(staging))
+						|| ((gitTransport != null || rsyncTransport != null) && (resolveExistingPath(source).startsWith(resolveExistingPath(staging))
 								|| resolveExistingPath(staging).startsWith(resolveExistingPath(source))))) {
 					throw new MojoExecutionException("Copy source must not overlap stagingDirectory: " + source);
 				}
@@ -104,8 +103,10 @@ public class P2DeployMojo extends AbstractMojo {
 			getLog().info("Fetching existing " + transport + " site into " + staging);
 			if (local != null) {
 				local.fetch();
-			} else {
+			} else if (gitTransport != null) {
 				gitTransport.fetch();
+			} else {
+				rsyncTransport.fetch();
 			}
 			for (var copy : copies) {
 				validateConfiguration();
@@ -160,6 +161,9 @@ public class P2DeployMojo extends AbstractMojo {
 				getLog().info("Dry run: staged site at " + staging + "; publication skipped");
 			} else if (gitTransport != null) {
 				gitTransport.publish(git.getCommitMessage());
+			} else if (rsyncTransport != null) {
+				getLog().info("Publishing staged site with rsync");
+				rsyncTransport.publish();
 			} else if (local.isUnchanged()) {
 				getLog().info("Local site is unchanged; publication skipped");
 			} else {

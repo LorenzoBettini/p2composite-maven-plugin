@@ -39,11 +39,27 @@ When this plugin is used in a build that also uses Tycho, set `<extensions>true<
 
 ## Goals
 
-### `deploy` (Git and local transport)
+### `deploy` (Git, rsync, and local transport)
 
-The `deploy` goal supports `transport=git` for Git publication and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes changed staged files. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged. Optional `keep` retains the last N registered children; removed local child subtrees are deleted from staging. Shared physical children are user-managed.
+The `deploy` goal supports `transport=git` for Git publication, `transport=rsync` for rsync publication, and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes staged files. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged. Optional `keep` retains the last N registered children; removed local child subtrees are deleted from staging. Shared physical children are user-managed.
 
-For Git, set `remote` to any Git remote accepted by `git clone` (including SSH and HTTPS); Git and SSH use their normal credentials and environment. Optional `branch` selects an existing remote branch or names the initial branch of an empty repository; when omitted, the remote default branch is used. Optional `<git><commitMessage>...</commitMessage></git>` controls the commit message (default `Update p2 composite site`). Deployment makes a fresh clone, stages all additions and deletions, and commits and pushes only when staged content changes. Pushes are never forced. Configure an ordinary Git author and committer identity for commits. Set `dryRun=true` to stage and update without committing or pushing. A failed clone or Git command stops deployment. The local transport is intended for tests and local fixtures. `rsync` remains unsupported.
+For Git, set `remote` to any Git remote accepted by `git clone` (including SSH and HTTPS); Git and SSH use their normal credentials and environment. Optional `branch` selects an existing remote branch or names the initial branch of an empty repository; when omitted, the remote default branch is used. Optional `<git><commitMessage>...</commitMessage></git>` controls the commit message (default `Update p2 composite site`). Deployment makes a fresh clone, stages all additions and deletions, and commits and pushes only when staged content changes. Pushes are never forced. Configure an ordinary Git author and committer identity for commits. Set `dryRun=true` to stage and update without committing or pushing. A failed clone or Git command stops deployment. The local transport is intended for tests and local fixtures.
+
+For rsync, set `remote` to a location accepted by rsync, such as `deploy-host:/srv/www/updates/`. The default download is `rsync -av remote/ staging/`; the default upload is `rsync -av --delete staging/ remote/`. The trailing slashes transfer directory contents, and `-v` reports transferred files. A failed download stops deployment; it does not start with an empty site. `dryRun=true` downloads and stages changes but skips upload. Rsync uses its normal remote shell and credentials. Optional `<rsync><remoteShell>ssh -p 2222</remoteShell></rsync>` passes the entire string as one `-e` argument to rsync. Explicit `<downloadArguments>` or `<uploadArguments>` replace that direction's default options, with one `<argument>` per command argument:
+
+```xml
+<rsync>
+  <downloadArguments>
+    <argument>-a</argument>
+    <argument>--exclude=large/*</argument>
+  </downloadArguments>
+  <uploadArguments>
+    <argument>-av</argument>
+  </uploadArguments>
+</rsync>
+```
+
+Selective downloads are user-managed. Pairing a partial download with an unrestricted `--delete` upload can delete remote files absent from staging, even without `<keep>`. If custom upload arguments omit `--delete`, remote files removed from staging are not necessarily removed from the remote.
 
 ```xml
 <configuration>
