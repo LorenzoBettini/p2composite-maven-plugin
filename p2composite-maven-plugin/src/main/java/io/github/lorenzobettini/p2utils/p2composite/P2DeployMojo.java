@@ -2,6 +2,7 @@ package io.github.lorenzobettini.p2utils.p2composite;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -19,10 +20,13 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.eclipse.core.runtime.URIUtil;
 import org.eclipse.equinox.p2.core.ProvisionException;
 
 /**
  * Stage copies and ordered p2 composite updates, then publish the result.
+ * Retention deletes local obsolete subtrees without scanning other composites
+ * for references; users must manage any shared physical child directories.
  * The local transport is intended for offline testing with an existing directory.
  */
 @Mojo(name = "deploy", defaultPhase = LifecyclePhase.DEPLOY)
@@ -83,11 +87,6 @@ public class P2DeployMojo extends AbstractMojo {
 		if (!"local".equals(transport)) {
 			throw new MojoExecutionException("transport '" + transport + "' is not supported yet");
 		}
-		for (var composite : composites) {
-			if (composite.getKeep() != null || !composite.getChildrenToRemove().isEmpty()) {
-				throw new MojoExecutionException("deploy retention and physical child removal are not supported yet");
-			}
-		}
 		try {
 			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();
 			Path localRemote = Path.of(remote).toAbsolutePath().normalize();
@@ -107,15 +106,48 @@ public class P2DeployMojo extends AbstractMojo {
 				P2RepositoryFileUtils.copyDirectoryContentsAs(copy.getSourceDirectory(), staging.toFile(),
 						copy.getCopyAs(), copy.isReplace());
 			}
+			var cleanup = new DeployPhysicalCleanup(staging, compositeRepositoryService);
 			for (var composite : composites) {
 				validateConfiguration();
 				getLog().info("Updating composite " + composite.getOutputDirectory()
 						+ " (add " + composite.getChildrenToAdd() + ", remove " + composite.getChildrenToRemove() + ")");
 				var application = compositeRepositoryService.run(composite);
+				Path output = composite.getOutputDirectory().toPath().toAbsolutePath().normalize();
+				var children = composite.getKeep() != null || !composite.getChildrenToRemove().isEmpty()
+						? compositeRepositoryService.registeredChildren(composite.getOutputDirectory()) : List.<URI>of();
+				for (String child : composite.getChildrenToRemove()) {
+					URI location = URIUtil.makeAbsolute(URIUtil.fromString(child), output.toUri());
+					if (!children.contains(location)) {
+						cleanup.record(location, composite.isFailIfMissing());
+					}
+				}
+				if (composite.getKeep() != null) {
+					int excess = children.size() - composite.getKeep();
+					if (excess > 0) {
+						var obsolete = List.copyOf(children.subList(0, excess));
+						getLog().info("Retaining last " + composite.getKeep() + " registered children in " + output
+								+ "; removing " + obsolete);
+						var removal = new CompositeRepositoryConfiguration();
+						removal.setOutputDirectory(composite.getOutputDirectory());
+						removal.setName(composite.getName());
+						removal.setAtomic(composite.isAtomic());
+						removal.setCompressed(composite.isCompressed());
+						removal.setChildrenToRemove(obsolete.stream().map(child -> removalLocation(output, child)).toList());
+						compositeRepositoryService.run(removal);
+						for (var child : obsolete) {
+							cleanup.record(child, composite.isFailIfMissing());
+						}
+					}
+				}
 				if (composite.isShow()) {
 					application.showResult();
 				}
 			}
+			var deletions = cleanup.plan();
+			for (Path deletion : deletions) {
+				getLog().info("Deleting obsolete local child " + deletion);
+			}
+			cleanup.delete(deletions);
 			if (dryRun) {
 				getLog().info("Dry run: staged site at " + staging + "; publication skipped");
 			} else if (local.isUnchanged()) {
@@ -127,6 +159,13 @@ public class P2DeployMojo extends AbstractMojo {
 		} catch (IOException | URISyntaxException | ProvisionException | InvalidPathException e) {
 			throw new MojoExecutionException("Error deploying p2 site: " + e.getMessage(), e);
 		}
+	}
+
+	private static String removalLocation(Path composite, URI child) {
+		if ("file".equalsIgnoreCase(child.getScheme()) && child.getAuthority() == null) {
+			return composite.relativize(Path.of(child)).toString().replace(File.separatorChar, '/');
+		}
+		return child.toString();
 	}
 
 	void validateConfiguration() throws MojoExecutionException {

@@ -5,7 +5,9 @@ public class DeployCompositeConfiguration extends CompositeRepositoryConfigurati
 	private Integer keep;
 	private boolean failIfMissing;
 
-	/** Optional positive maximum number of registered children to retain. */
+	/** Optional positive maximum number of registered children to retain, in p2 order.
+	 * Physical cleanup does not check references from other composites; shared
+	 * local children must be managed by the user. */
 	public Integer getKeep() {
 		return keep;
 	}

@@ -228,7 +228,7 @@ public class P2DeployMojoTest {
 	}
 
 	@Test
-	public void failedFetchAndUnsupportedFeaturesDoNotChangeRemote() throws Exception {
+	public void failedFetchDoesNotChangeRemote() throws Exception {
 		Path remote = temporaryFolder.getRoot().toPath().resolve("missing-remote");
 		P2DeployMojo mojo = localMojo(remote);
 		mojo.getCopies().clear();
@@ -236,11 +236,6 @@ public class P2DeployMojoTest {
 		assertThatThrownBy(mojo::execute).hasMessageContaining("Local remote must be an existing");
 		Files.createDirectory(remote);
 		Files.writeString(remote.resolve("marker"), "keep");
-		DeployCompositeConfiguration root = new DeployCompositeConfiguration();
-		root.setOutputDirectory(mojo.getStagingDirectory());
-		root.setKeep(1);
-		mojo.getComposites().add(root);
-		assertThatThrownBy(mojo::execute).hasMessageContaining("retention and physical child removal are not supported");
 		assertThat(Files.readString(remote.resolve("marker"))).isEqualTo("keep");
 	}
 
@@ -278,6 +273,249 @@ public class P2DeployMojoTest {
 		assertThatThrownBy(mojo::execute).hasMessageContaining("Error deploying p2 site");
 		assertThat(Files.readString(remote.resolve("marker"))).isEqualTo("safe");
 		assertThat(Files.exists(remote.resolve("p2.index"))).isFalse();
+	}
+
+	@Test
+	public void retainsLastRegisteredLeafChildrenAcrossDeployments() throws Exception {
+		assertLeafRetention(false);
+	}
+
+	@Test
+	public void retainsLastRegisteredLeafChildrenWithCompressedMetadata() throws Exception {
+		assertLeafRetention(true);
+	}
+
+	private void assertLeafRetention(boolean compressed) throws Exception {
+		Path remote = temporaryFolder.newFolder(compressed ? "compressed-site" : "plain-site").toPath();
+		List<String> versions = List.of("1.0.9", "1.0.1", "1.0.8", "1.0.2");
+		for (int patch = 0; patch < versions.size(); patch++) {
+			String version = versions.get(patch);
+			P2DeployMojo mojo = localMojo(remote);
+			Path source = temporaryFolder.newFolder("release-" + compressed + "-" + patch).toPath();
+			copyP2Fixture(source);
+			Files.writeString(source.resolve("marker"), version);
+			mojo.getCopies().clear();
+			mojo.getCopies().add(copy(source, "releases/" + version));
+			mojo.getComposites().clear();
+			DeployCompositeConfiguration leaf = composite(mojo.getStagingDirectory().toPath().resolve("updates/1.x/1.0.x"),
+					"../../../releases/" + version);
+			leaf.setCompressed(compressed);
+			leaf.setKeep(2);
+			mojo.getComposites().add(leaf);
+			mojo.execute();
+			List<String> expected = versions.subList(Math.max(0, patch - 1), patch + 1).stream()
+					.map(it -> "../../../releases/" + it).toList();
+			assertChildren(remote.resolve("updates/1.x/1.0.x"), expected);
+		}
+		assertThat(Files.exists(remote.resolve("releases/1.0.9"))).isFalse();
+		assertThat(Files.exists(remote.resolve("releases/1.0.1"))).isFalse();
+		assertThat(Files.readString(remote.resolve("releases/1.0.8/marker"))).isEqualTo("1.0.8");
+		assertThat(Files.readString(remote.resolve("releases/1.0.2/marker"))).isEqualTo("1.0.2");
+	}
+
+	@Test
+	public void rootRetentionDeletesRemovedCompositeSubtreeAndSeparateReleases() throws Exception {
+		Path remote = temporaryFolder.newFolder("hierarchy-site").toPath();
+		P2DeployMojo lastDeployment = null;
+		for (String version : List.of("1.0.0", "1.1.0", "2.0.0", "3.0.0", "4.0.0")) {
+			String major = version.substring(0, 1);
+			String minor = version.substring(0, 3);
+			P2DeployMojo mojo = localMojo(remote);
+			Path staging = mojo.getStagingDirectory().toPath();
+			Path source = temporaryFolder.newFolder("source-" + version).toPath();
+			copyP2Fixture(source);
+			Files.writeString(source.resolve("marker"), version);
+			mojo.getCopies().clear();
+			mojo.getCopies().add(copy(source, "releases/" + version));
+			mojo.getComposites().clear();
+			mojo.getComposites().add(composite(staging.resolve("updates/" + major + ".x/" + minor + ".x"),
+					"../../../releases/" + version));
+			mojo.getComposites().add(composite(staging.resolve("updates/" + major + ".x"), minor + ".x"));
+			DeployCompositeConfiguration root = composite(staging, "updates/" + major + ".x");
+			root.setKeep(3);
+			mojo.getComposites().add(root);
+			if (major.equals("4")) {
+				lastDeployment = mojo;
+				List<String> events = new ArrayList<>();
+				mojo.setLog(new SystemStreamLog() {
+					@Override
+					public void info(CharSequence content) {
+						String message = content.toString();
+						if (message.startsWith("Updating composite ")) {
+							assertThat(Files.exists(staging.resolve("updates/1.x"))).isTrue();
+							assertThat(Files.exists(staging.resolve("releases/1.0.0"))).isTrue();
+						}
+						if (message.startsWith("Updating composite ") || message.startsWith("Deleting obsolete local child ")) {
+							events.add(message);
+						}
+					}
+				});
+				mojo.execute();
+				assertThat(events).hasSizeGreaterThan(3);
+				assertThat(events.subList(0, 3)).allMatch(it -> it.startsWith("Updating composite "));
+				assertThat(events.subList(3, events.size())).allMatch(it -> it.startsWith("Deleting obsolete local child "));
+			} else {
+				mojo.execute();
+			}
+		}
+		assertChildren(remote, List.of("updates/2.x", "updates/3.x", "updates/4.x"));
+		assertThat(Files.exists(remote.resolve("updates/1.x"))).isFalse();
+		assertThat(Files.exists(remote.resolve("releases/1.0.0"))).isFalse();
+		assertThat(Files.exists(remote.resolve("releases/1.1.0"))).isFalse();
+		for (String version : List.of("2.0.0", "3.0.0", "4.0.0")) {
+			assertThat(Files.readString(remote.resolve("releases/" + version + "/marker"))).isEqualTo(version);
+		}
+		lastDeployment.setLog(new SystemStreamLog());
+		lastDeployment.execute();
+		assertChildren(remote, List.of("updates/2.x", "updates/3.x", "updates/4.x"));
+		assertThat(Files.exists(remote.resolve("releases/4.0.0"))).isTrue();
+	}
+
+	@Test
+	public void explicitRemovalDeletesLocalDirectoryAndToleratesMissingAndRemoteChildren() throws Exception {
+		Path remote = temporaryFolder.newFolder("removal-site").toPath();
+		Files.createDirectory(remote.resolve("local-child"));
+		Files.writeString(remote.resolve("local-child/marker"), "old");
+		P2DeployMojo initial = localMojo(remote);
+		initial.getCopies().clear();
+		initial.getComposites().clear();
+		initial.getComposites().add(composite(initial.getStagingDirectory().toPath(),
+				"local-child", "missing-child", "http://127.0.0.1:1/unavailable"));
+		initial.execute();
+		P2DeployMojo removal = localMojo(remote);
+		removal.getCopies().clear();
+		removal.getComposites().clear();
+		DeployCompositeConfiguration root = composite(removal.getStagingDirectory().toPath());
+		root.setChildrenToRemove(List.of("local-child", "missing-child", "http://127.0.0.1:1/unavailable"));
+		removal.getComposites().add(root);
+		removal.execute();
+		assertChildren(remote, List.of());
+		assertThat(Files.exists(remote.resolve("local-child"))).isFalse();
+	}
+
+	@Test
+	public void retentionCanRemoveRegisteredMissingChild() throws Exception {
+		Path remote = temporaryFolder.newFolder("missing-retention-site").toPath();
+		P2DeployMojo first = localMojo(remote);
+		first.getCopies().clear();
+		first.getComposites().clear();
+		first.getComposites().add(composite(first.getStagingDirectory().toPath(), "missing-child"));
+		first.execute();
+		P2DeployMojo second = localMojo(remote);
+		second.getCopies().clear();
+		second.getComposites().clear();
+		DeployCompositeConfiguration root = composite(second.getStagingDirectory().toPath(), "new-child");
+		root.setKeep(1);
+		second.getComposites().add(root);
+		second.execute();
+		assertChildren(remote, List.of("new-child"));
+	}
+
+	@Test
+	public void childReaddedInSameUpdateKeepsItsPhysicalDirectory() throws Exception {
+		Path remote = temporaryFolder.newFolder("readded-site").toPath();
+		Files.createDirectory(remote.resolve("current"));
+		copyP2Fixture(remote.resolve("current"));
+		Files.writeString(remote.resolve("current/marker"), "keep");
+		P2DeployMojo first = localMojo(remote);
+		first.getCopies().clear();
+		first.getComposites().clear();
+		first.getComposites().add(composite(first.getStagingDirectory().toPath(), "current"));
+		first.execute();
+		P2DeployMojo second = localMojo(remote);
+		second.getCopies().clear();
+		second.getComposites().clear();
+		DeployCompositeConfiguration root = composite(second.getStagingDirectory().toPath(), "current");
+		root.setChildrenToRemove(List.of("current"));
+		second.getComposites().add(root);
+		second.execute();
+		assertChildren(remote, List.of("current"));
+		assertThat(Files.readString(remote.resolve("current/marker"))).isEqualTo("keep");
+	}
+
+	@Test
+	public void strictMissingChildStopsPublication() throws Exception {
+		Path remote = temporaryFolder.newFolder("strict-site").toPath();
+		Files.writeString(remote.resolve("marker"), "unchanged");
+		P2DeployMojo mojo = localMojo(remote);
+		mojo.getCopies().clear();
+		mojo.getComposites().clear();
+		DeployCompositeConfiguration root = composite(mojo.getStagingDirectory().toPath());
+		root.setChildrenToRemove(List.of("missing-child"));
+		root.setFailIfMissing(true);
+		mojo.getComposites().add(root);
+		assertThatThrownBy(mojo::execute).hasMessageContaining("Child directory does not exist");
+		assertThat(Files.readString(remote.resolve("marker"))).isEqualTo("unchanged");
+		assertThat(Files.exists(remote.resolve("p2.index"))).isFalse();
+	}
+
+	@Test
+	public void unsafePhysicalRemovalStopsPublication() throws Exception {
+		Path remote = temporaryFolder.newFolder("unsafe-site").toPath();
+		Path outside = temporaryFolder.newFolder("unsafe-outside").toPath();
+		Files.writeString(remote.resolve("marker"), "unchanged");
+		Files.writeString(outside.resolve("marker"), "safe");
+		P2DeployMojo mojo = localMojo(remote);
+		mojo.getCopies().clear();
+		mojo.getComposites().clear();
+		DeployCompositeConfiguration root = composite(mojo.getStagingDirectory().toPath());
+		root.setChildrenToRemove(List.of("../unsafe-outside"));
+		mojo.getComposites().add(root);
+		assertThatThrownBy(mojo::execute).hasMessageContaining("Refusing to delete child outside staging");
+		assertThat(Files.readString(remote.resolve("marker"))).isEqualTo("unchanged");
+		assertThat(Files.readString(outside.resolve("marker"))).isEqualTo("safe");
+	}
+
+	@Test
+	public void cleanupRejectsStagingRootOutsidePathsAndEscapingSymlinks() throws Exception {
+		Path staging = temporaryFolder.newFolder("guard-staging").toPath();
+		Path outside = temporaryFolder.newFolder("guard-outside").toPath();
+		Files.createDirectory(outside.resolve("child"));
+		Files.writeString(outside.resolve("child/marker"), "safe");
+		for (String child : List.of(".", "../" + outside.getFileName() + "/child")) {
+			DeployPhysicalCleanup cleanup = new DeployPhysicalCleanup(staging, null);
+			cleanup.record(staging, child, false);
+			assertThatThrownBy(cleanup::plan).hasMessageContaining("Refusing to delete");
+		}
+		Path link = staging.resolve("link");
+		try {
+			Files.createSymbolicLink(link, outside);
+		} catch (UnsupportedOperationException | java.io.IOException | SecurityException e) {
+			Assume.assumeNoException(e);
+		}
+		DeployPhysicalCleanup cleanup = new DeployPhysicalCleanup(staging, null);
+		cleanup.record(staging, "link/child", false);
+		assertThatThrownBy(cleanup::plan).hasMessageContaining("Refusing to delete");
+		assertThat(Files.readString(outside.resolve("child/marker"))).isEqualTo("safe");
+	}
+
+	private static DeployCopyConfiguration copy(Path source, String copyAs) {
+		DeployCopyConfiguration copy = new DeployCopyConfiguration();
+		copy.setSourceDirectory(source.toFile());
+		copy.setCopyAs(copyAs);
+		return copy;
+	}
+
+	private static void copyP2Fixture(Path destination) throws Exception {
+		Path fixture = Path.of("src/test/resources/test-repos/child1");
+		Files.copy(fixture.resolve("compositeArtifacts.xml"), destination.resolve("compositeArtifacts.xml"));
+		Files.copy(fixture.resolve("compositeContent.xml"), destination.resolve("compositeContent.xml"));
+	}
+
+	private static DeployCompositeConfiguration composite(Path output, String... children) {
+		DeployCompositeConfiguration composite = new DeployCompositeConfiguration();
+		composite.setOutputDirectory(output.toFile());
+		composite.setChildrenToAdd(List.of(children));
+		return composite;
+	}
+
+	private static void assertChildren(Path composite, List<String> expected) throws Exception {
+		assertThat(CustomCompositeRepositoryApplication.extractChildLocations(
+				CustomCompositeRepositoryApplication.readCompositeArtifacts(composite.toFile()))).containsExactlyElementsOf(expected);
+		String content = Files.isRegularFile(composite.resolve("compositeContent.xml"))
+				? Files.readString(composite.resolve("compositeContent.xml"))
+				: TestUtils.getJarContents(composite.toFile(), "compositeContent.jar");
+		assertThat(CustomCompositeRepositoryApplication.extractChildLocations(content)).containsExactlyElementsOf(expected);
 	}
 
 	private P2DeployMojo localMojo(Path remote) throws Exception {
