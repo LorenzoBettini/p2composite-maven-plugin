@@ -12,6 +12,8 @@ Run from the repository root:
 - Full verification including integration tests (CI command): `mvn --show-version verify -Prun-its`
 - Single IT: `mvn verify -Prun-its -Dinvoker.test=add-repository-it`
 
+Sandboxed coding agents must request expanded filesystem access before the first `mvn` attempt. Tycho/p2 locks artifacts under `~/.m2`, outside the workspace sandbox; running with restricted access can produce a misleading `p2-artifacts.properties.tycholock` timeout. Do not first run Maven in the restricted sandbox and retry after it fails. The `-Daether.syncContext.named.factory=rwlock-local` option only changes Maven Resolver locking and does not grant Tycho access to `~/.m2`.
+
 For toolchain/dependency upgrades (e.g., Java, Tycho, Maven, plugin versions), always run the full verification including integration tests (`mvn --show-version verify -Prun-its`) before considering the change complete; unit tests alone are not sufficient.
 
 CI (`.github/workflows/maven.yml`) runs on ubuntu/macos/windows with Java 21 and Maven 3.9.9; use Maven 3.9.9+ for Tycho 5 / invoker ITs.
