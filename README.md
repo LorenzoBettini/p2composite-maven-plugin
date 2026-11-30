@@ -19,7 +19,7 @@ Run this command from the repository root. Once a release is published, replace 
 
 ## Configure the plugin
 
-Add the plugin to the consuming project's `pom.xml`. The examples below bind each goal to Maven's `package` phase, which is also the default phase for all three goals.
+Add the plugin to the consuming project's `pom.xml`. The existing repository goals default to Maven's `package` phase; `deploy` defaults to the `deploy` phase.
 
 ```xml
 <build>
@@ -38,6 +38,31 @@ Add the plugin to the consuming project's `pom.xml`. The examples below bind eac
 When this plugin is used in a build that also uses Tycho, set `<extensions>true</extensions>` on its plugin declaration. This is crucial for the plugin to coexist with Tycho and avoid `ClassCastException`s caused by different class realms. The element is optional in builds that do not use Tycho. Note that the Maven element is plural: `<extensions>`, not `<extension>`.
 
 ## Goals
+
+### `deploy` (local testing transport)
+
+The `deploy` goal currently supports `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), copies the existing site into staging, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes changed staged files back to the local directory. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged.
+
+Set `dryRun=true` to perform staging and updates without publishing. The local remote must exist; fetch failures stop deployment. Local transport is intended for tests and local fixtures, not production publication. Retention (`keep`), deployment child removal (`childrenToRemove`), and `git` and `rsync` transports are not supported yet and fail explicitly.
+
+```xml
+<configuration>
+  <transport>local</transport>
+  <remote>${project.build.directory}/test-site</remote>
+  <copies>
+    <copy>
+      <sourceDirectory>${project.build.directory}/repository</sourceDirectory>
+      <copyAs>releases/1.2</copyAs>
+    </copy>
+  </copies>
+  <composites>
+    <composite>
+      <outputDirectory>${project.build.directory}/p2-staging</outputDirectory>
+      <childrenToAdd><childToAdd>releases/1.2</childToAdd></childrenToAdd>
+    </composite>
+  </composites>
+</configuration>
+```
 
 ### `run`
 

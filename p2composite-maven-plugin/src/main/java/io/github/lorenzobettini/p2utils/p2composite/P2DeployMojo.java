@@ -2,6 +2,7 @@ package io.github.lorenzobettini.p2utils.p2composite;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
@@ -18,18 +19,19 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.eclipse.equinox.p2.core.ProvisionException;
 
 /**
- * Configure deployment of copies and ordered p2 composite updates. Execution
- * is reserved for the staging and transport implementation.
+ * Stage copies and ordered p2 composite updates, then publish the result.
+ * The local transport is intended for offline testing with an existing directory.
  */
 @Mojo(name = "deploy", defaultPhase = LifecyclePhase.DEPLOY)
 public class P2DeployMojo extends AbstractMojo {
-	/** Transport to use: git or rsync. */
+	/** Transport to use: local, git, or rsync. Only local is currently supported. */
 	@Parameter(required = true)
 	private String transport;
 
-	/** Git repository or rsync remote, passed unchanged to the selected tool. */
+	/** Local directory, Git repository, or rsync remote. */
 	@Parameter(required = true)
 	private String remote;
 
@@ -78,12 +80,58 @@ public class P2DeployMojo extends AbstractMojo {
 	@Override
 	public void execute() throws MojoExecutionException {
 		validateConfiguration();
-		throw new MojoExecutionException("deploy execution is not implemented yet");
+		if (!"local".equals(transport)) {
+			throw new MojoExecutionException("transport '" + transport + "' is not supported yet");
+		}
+		for (var composite : composites) {
+			if (composite.getKeep() != null || !composite.getChildrenToRemove().isEmpty()) {
+				throw new MojoExecutionException("deploy retention and physical child removal are not supported yet");
+			}
+		}
+		try {
+			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();
+			Path localRemote = Path.of(remote).toAbsolutePath().normalize();
+			LocalDeployTransport local = new LocalDeployTransport(localRemote, staging);
+			for (var copy : copies) {
+				Path source = copy.getSourceDirectory().toPath().toAbsolutePath().normalize();
+				if (local.overlapsStaging(source)) {
+					throw new MojoExecutionException("Copy source must not overlap stagingDirectory: " + source);
+				}
+			}
+			getLog().info("Fetching existing local site into " + staging);
+			local.fetch();
+			for (var copy : copies) {
+				validateConfiguration();
+				getLog().info("Copying " + copy.getSourceDirectory() + " to " + copy.getCopyAs()
+						+ (copy.isReplace() ? " (replace)" : " (merge)"));
+				P2RepositoryFileUtils.copyDirectoryContentsAs(copy.getSourceDirectory(), staging.toFile(),
+						copy.getCopyAs(), copy.isReplace());
+			}
+			for (var composite : composites) {
+				validateConfiguration();
+				getLog().info("Updating composite " + composite.getOutputDirectory()
+						+ " (add " + composite.getChildrenToAdd() + ", remove " + composite.getChildrenToRemove() + ")");
+				var application = compositeRepositoryService.run(composite);
+				if (composite.isShow()) {
+					application.showResult();
+				}
+			}
+			if (dryRun) {
+				getLog().info("Dry run: staged site at " + staging + "; publication skipped");
+			} else if (local.isUnchanged()) {
+				getLog().info("Local site is unchanged; publication skipped");
+			} else {
+				getLog().info("Publishing staged site to local directory " + localRemote);
+				local.publish();
+			}
+		} catch (IOException | URISyntaxException | ProvisionException | InvalidPathException e) {
+			throw new MojoExecutionException("Error deploying p2 site: " + e.getMessage(), e);
+		}
 	}
 
 	void validateConfiguration() throws MojoExecutionException {
-		if (!"git".equals(transport) && !"rsync".equals(transport)) {
-			throw new MojoExecutionException("transport must be 'git' or 'rsync'");
+		if (!"git".equals(transport) && !"rsync".equals(transport) && !"local".equals(transport)) {
+			throw new MojoExecutionException("transport must be 'local', 'git', or 'rsync'");
 		}
 		requireText(remote, "remote");
 		try {
