@@ -39,11 +39,11 @@ When this plugin is used in a build that also uses Tycho, set `<extensions>true<
 
 ## Goals
 
-### `deploy` (local testing transport)
+### `deploy` (Git and local transport)
 
-The `deploy` goal currently supports `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), copies the existing site into staging, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes changed staged files back to the local directory. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged.
+The `deploy` goal supports `transport=git` for Git publication and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes changed staged files. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged. Optional `keep` retains the last N registered children; removed local child subtrees are deleted from staging. Shared physical children are user-managed.
 
-Set `dryRun=true` to perform staging and updates without publishing. The local remote must exist; fetch failures stop deployment. Local transport is intended for tests and local fixtures, not production publication. Retention (`keep`), deployment child removal (`childrenToRemove`), and `git` and `rsync` transports are not supported yet and fail explicitly.
+For Git, set `remote` to any Git remote accepted by `git clone` (including SSH and HTTPS); Git and SSH use their normal credentials and environment. Optional `branch` selects an existing remote branch or names the initial branch of an empty repository; when omitted, the remote default branch is used. Optional `<git><commitMessage>...</commitMessage></git>` controls the commit message (default `Update p2 composite site`). Deployment makes a fresh clone, stages all additions and deletions, and commits and pushes only when staged content changes. Pushes are never forced. Configure an ordinary Git author and committer identity for commits. Set `dryRun=true` to stage and update without committing or pushing. A failed clone or Git command stops deployment. The local transport is intended for tests and local fixtures. `rsync` remains unsupported.
 
 ```xml
 <configuration>

@@ -35,7 +35,7 @@ final class LocalDeployTransport {
 	}
 
 	void fetch() throws IOException {
-		clearStaging();
+		clearStaging(staging);
 		copyTree(remote, staging);
 	}
 
@@ -65,7 +65,7 @@ final class LocalDeployTransport {
 		return true;
 	}
 
-	private void clearStaging() throws IOException {
+	static void clearStaging(Path staging) throws IOException {
 		if (Files.isSymbolicLink(staging)) {
 			throw new IOException("Staging directory must not be a symbolic link: " + staging);
 		}

@@ -31,7 +31,7 @@ import org.eclipse.equinox.p2.core.ProvisionException;
  */
 @Mojo(name = "deploy", defaultPhase = LifecyclePhase.DEPLOY)
 public class P2DeployMojo extends AbstractMojo {
-	/** Transport to use: local, git, or rsync. Only local is currently supported. */
+	/** Transport to use: local, git, or rsync. */
 	@Parameter(required = true)
 	private String transport;
 
@@ -84,21 +84,29 @@ public class P2DeployMojo extends AbstractMojo {
 	@Override
 	public void execute() throws MojoExecutionException {
 		validateConfiguration();
-		if (!"local".equals(transport)) {
+		if ("rsync".equals(transport)) {
 			throw new MojoExecutionException("transport '" + transport + "' is not supported yet");
 		}
 		try {
 			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();
-			Path localRemote = Path.of(remote).toAbsolutePath().normalize();
-			LocalDeployTransport local = new LocalDeployTransport(localRemote, staging);
+			Path localRemote = "local".equals(transport) ? Path.of(remote).toAbsolutePath().normalize() : null;
+			LocalDeployTransport local = localRemote == null ? null : new LocalDeployTransport(localRemote, staging);
+			GitDeployTransport gitTransport = "git".equals(transport)
+					? new GitDeployTransport(remote, branch, staging, getLog()) : null;
 			for (var copy : copies) {
 				Path source = copy.getSourceDirectory().toPath().toAbsolutePath().normalize();
-				if (local.overlapsStaging(source)) {
+				if ((local != null && local.overlapsStaging(source))
+						|| (gitTransport != null && (resolveExistingPath(source).startsWith(resolveExistingPath(staging))
+								|| resolveExistingPath(staging).startsWith(resolveExistingPath(source))))) {
 					throw new MojoExecutionException("Copy source must not overlap stagingDirectory: " + source);
 				}
 			}
-			getLog().info("Fetching existing local site into " + staging);
-			local.fetch();
+			getLog().info("Fetching existing " + transport + " site into " + staging);
+			if (local != null) {
+				local.fetch();
+			} else {
+				gitTransport.fetch();
+			}
 			for (var copy : copies) {
 				validateConfiguration();
 				getLog().info("Copying " + copy.getSourceDirectory() + " to " + copy.getCopyAs()
@@ -150,6 +158,8 @@ public class P2DeployMojo extends AbstractMojo {
 			cleanup.delete(deletions);
 			if (dryRun) {
 				getLog().info("Dry run: staged site at " + staging + "; publication skipped");
+			} else if (gitTransport != null) {
+				gitTransport.publish(git.getCommitMessage());
 			} else if (local.isUnchanged()) {
 				getLog().info("Local site is unchanged; publication skipped");
 			} else {
@@ -173,6 +183,9 @@ public class P2DeployMojo extends AbstractMojo {
 			throw new MojoExecutionException("transport must be 'local', 'git', or 'rsync'");
 		}
 		requireText(remote, "remote");
+		if ("git".equals(transport)) {
+			requireText(git == null ? null : git.getCommitMessage(), "git.commitMessage");
+		}
 		try {
 			Path staging = requireDirectoryPath(stagingDirectory, "stagingDirectory");
 			Path project = requireDirectoryPath(projectDirectory, "projectDirectory");

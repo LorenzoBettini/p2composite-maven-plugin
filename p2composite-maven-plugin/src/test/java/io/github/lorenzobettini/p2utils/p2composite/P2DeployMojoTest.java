@@ -96,7 +96,7 @@ public class P2DeployMojoTest {
 		assertThat(composite.isFailIfMissing()).isFalse();
 		mojo.validateConfiguration();
 		assertPathEndsWith(mojo.getCopies().get(0).getSourceDirectory(), "target", "repository");
-		assertThatThrownBy(mojo::execute).hasMessageContaining("not supported yet");
+		assertThat(mojo.getTransport()).isEqualTo("git");
 	}
 
 	@Test
