@@ -11,6 +11,7 @@ import org.apache.maven.plugin.testing.MojoRule;
 import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class P2DeployMojoTest {
 	@Rule
@@ -23,6 +24,9 @@ public class P2DeployMojoTest {
 		protected void after() {
 		}
 	};
+
+	@Rule
+	public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
 	@Test
 	public void descriptorDeclaresDeployPhaseAndParameters() throws Exception {
@@ -39,7 +43,7 @@ public class P2DeployMojoTest {
 		assertThat(mojo.getRemote()).isEqualTo("host:/updates/");
 		assertThat(mojo.getBranch()).isEqualTo("release");
 		assertThat(mojo.isDryRun()).isTrue();
-		assertThat(mojo.getStagingDirectory().toString()).endsWith("/target/p2-staging");
+		assertPathEndsWith(mojo.getStagingDirectory(), "target", "p2-staging");
 		assertThat(mojo.getGit().getCommitMessage()).isEqualTo("Publish updates");
 		assertThat(mojo.getRsync().getRemoteShell()).isEqualTo("ssh -p 2222");
 		assertThat(mojo.getRsync().getDownloadArguments()).containsExactly("-az", "--exclude=large/*");
@@ -47,12 +51,12 @@ public class P2DeployMojoTest {
 		assertThat(mojo.getCopies()).hasSize(2);
 		assertThat(mojo.getCopies().get(0).getCopyAs()).isEqualTo("releases/1.2");
 		assertThat(mojo.getCopies().get(0).isReplace()).isFalse();
-		assertThat(mojo.getCopies().get(1).getSourceDirectory().toString()).endsWith("/target/other");
+		assertPathEndsWith(mojo.getCopies().get(1).getSourceDirectory(), "target", "other");
 		assertThat(mojo.getCopies().get(1).getCopyAs()).isEqualTo("latest");
 		assertThat(mojo.getCopies().get(1).isReplace()).isTrue();
 		assertThat(mojo.getComposites()).hasSize(2);
 		var first = mojo.getComposites().get(0);
-		assertThat(first.getOutputDirectory().toString()).endsWith("/target/p2-staging/updates/1.x");
+		assertPathEndsWith(first.getOutputDirectory(), "target", "p2-staging", "updates", "1.x");
 		assertThat(first.getName()).isEqualTo("Release 1.x");
 		assertThat(first.isAtomic()).isTrue();
 		assertThat(first.isCompressed()).isTrue();
@@ -63,7 +67,7 @@ public class P2DeployMojoTest {
 		assertThat(first.isFailIfMissing()).isTrue();
 		assertThat(mojo.getComposites().get(1).getChildrenToAdd()).containsExactly("updates/1.x");
 		mojo.validateConfiguration();
-		assertThat(mojo.getCopies().get(0).getSourceDirectory().toString()).endsWith("/target/repository");
+		assertPathEndsWith(mojo.getCopies().get(0).getSourceDirectory(), "target", "repository");
 	}
 
 	@Test
@@ -71,7 +75,7 @@ public class P2DeployMojoTest {
 		P2DeployMojo mojo = lookup("project-deploy-defaults");
 		assertThat(mojo.getBranch()).isNull();
 		assertThat(mojo.isDryRun()).isFalse();
-		assertThat(mojo.getStagingDirectory().toString()).endsWith("/target/p2-staging");
+		assertPathEndsWith(mojo.getStagingDirectory(), "target", "p2-staging");
 		assertThat(mojo.getGit().getCommitMessage()).isEqualTo("Update p2 composite site");
 		assertThat(mojo.getRsync().getRemoteShell()).isNull();
 		assertThat(mojo.getRsync().getDownloadArguments()).containsExactly("-av");
@@ -87,7 +91,7 @@ public class P2DeployMojoTest {
 		assertThat(composite.getKeep()).isNull();
 		assertThat(composite.isFailIfMissing()).isFalse();
 		mojo.validateConfiguration();
-		assertThat(mojo.getCopies().get(0).getSourceDirectory().toString()).endsWith("/target/repository");
+		assertPathEndsWith(mojo.getCopies().get(0).getSourceDirectory(), "target", "repository");
 		assertThatThrownBy(mojo::execute).hasMessageContaining("not implemented yet");
 	}
 
@@ -113,13 +117,13 @@ public class P2DeployMojoTest {
 		mojo.getComposites().get(0).setKeep(0);
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("keep must be positive");
 		mojo.getComposites().get(0).setKeep(null);
-		mojo.getComposites().get(0).setOutputDirectory(new File("/tmp/outside-staging"));
+		mojo.getComposites().get(0).setOutputDirectory(temporaryFolder.newFolder("outside-staging"));
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("outputDirectory must be within stagingDirectory");
 		mojo.getComposites().get(0).setOutputDirectory(mojo.getStagingDirectory());
 		mojo.getCopies().get(0).setCopyAs("../outside");
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("copyAs must be a child path");
 		mojo.getCopies().get(0).setCopyAs("latest");
-		rule.setVariableValueToObject(mojo, "stagingDirectory", new File("/"));
+		rule.setVariableValueToObject(mojo, "stagingDirectory", mojo.getStagingDirectory().toPath().getRoot().toFile());
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("stagingDirectory");
 		rule.setVariableValueToObject(mojo, "stagingDirectory", new File("target/test-classes/project-deploy-defaults/src"));
 		assertThatThrownBy(mojo::validateConfiguration).hasMessageContaining("stagingDirectory inside the project");
@@ -131,9 +135,10 @@ public class P2DeployMojoTest {
 		Path staging = mojo.getStagingDirectory().toPath();
 		Files.createDirectories(staging);
 		Path link = staging.resolve("escape");
+		Path outside = temporaryFolder.newFolder("outside-staging").toPath();
 		try {
 			Files.deleteIfExists(link);
-			Files.createSymbolicLink(link, Path.of("/tmp"));
+			Files.createSymbolicLink(link, outside);
 		} catch (UnsupportedOperationException | java.io.IOException | SecurityException e) {
 			Assume.assumeNoException(e);
 		}
@@ -143,5 +148,12 @@ public class P2DeployMojoTest {
 
 	private P2DeployMojo lookup(String fixture) throws Exception {
 		return rule.lookupConfiguredMojo(new File("target/test-classes/" + fixture), "deploy");
+	}
+
+	private static void assertPathEndsWith(File actual, String first, String... more) {
+		Path suffix = Path.of(first, more);
+		assertThat(actual.toPath().endsWith(suffix))
+				.as("Expected %s to end with %s", actual, suffix)
+				.isTrue();
 	}
 }
