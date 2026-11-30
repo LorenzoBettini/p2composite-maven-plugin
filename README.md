@@ -1,6 +1,6 @@
 # p2composite-maven-plugin
 
-A Maven plugin for creating and maintaining Eclipse p2 composite update sites. It provides goals to create a composite repository from child repositories, add a Tycho-built repository as a child, or copy a repository into a destination directory.
+A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite update sites. It can update composite metadata, copy Tycho-built repositories, and publish a complete staged site through Git or rsync.
 
 ## Requirements
 
@@ -41,7 +41,65 @@ When this plugin is used in a build that also uses Tycho, set `<extensions>true<
 
 ### `deploy` (Git, rsync, and local transport)
 
-The `deploy` goal supports `transport=git` for Git publication, `transport=rsync` for rsync publication, and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes staged files. Configure composites from most specific to root. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`; each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged. Optional `keep` retains the last N registered children; removed local child subtrees are deleted from staging. Shared physical children are user-managed.
+The `deploy` goal supports `transport=git` for Git publication, `transport=rsync` for rsync publication, and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes staged files. Configure composites from most specific to root; the goal does not sort them. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`. Each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged.
+
+This example publishes an Edelta-style hierarchy (https://github.com/LorenzoBettini/edelta). It assumes the build supplies `qualifiedVersion`, `majorVersion`, and `minorVersion` properties (for example, `4.2.1`, `4`, and `2`) and creates a p2 repository in `target/repository`. Substitute your project's version properties and Git remote. The most specific composite is updated first; the root is updated last.
+
+```xml
+<execution>
+  <id>deploy-p2-site</id>
+  <phase>deploy</phase>
+  <goals>
+    <goal>deploy</goal>
+  </goals>
+  <configuration>
+    <transport>git</transport>
+    <remote>${p2.site.git.remote}</remote>
+    <branch>main</branch>
+    <stagingDirectory>${project.build.directory}/p2-staging</stagingDirectory>
+    <copies>
+      <copy>
+        <sourceDirectory>${project.build.directory}/repository</sourceDirectory>
+        <copyAs>releases/${qualifiedVersion}</copyAs>
+      </copy>
+      <copy>
+        <sourceDirectory>${project.build.directory}/repository</sourceDirectory>
+        <copyAs>latest</copyAs>
+        <replace>true</replace>
+      </copy>
+    </copies>
+    <composites>
+      <composite>
+        <outputDirectory>${project.build.directory}/p2-staging/updates/${majorVersion}.x/${majorVersion}.${minorVersion}.x</outputDirectory>
+        <name>Updates ${majorVersion}.${minorVersion}.x</name>
+        <childrenToAdd>
+          <childToAdd>../../../releases/${qualifiedVersion}</childToAdd>
+        </childrenToAdd>
+        <keep>3</keep>
+      </composite>
+      <composite>
+        <outputDirectory>${project.build.directory}/p2-staging/updates/${majorVersion}.x</outputDirectory>
+        <name>Updates ${majorVersion}.x</name>
+        <childrenToAdd>
+          <childToAdd>${majorVersion}.${minorVersion}.x</childToAdd>
+        </childrenToAdd>
+      </composite>
+      <composite>
+        <outputDirectory>${project.build.directory}/p2-staging</outputDirectory>
+        <name>All versions</name>
+        <childrenToAdd>
+          <childToAdd>updates/${majorVersion}.x</childToAdd>
+        </childrenToAdd>
+        <keep>3</keep>
+      </composite>
+    </composites>
+  </configuration>
+</execution>
+```
+
+For each composite, `keep=3` retains its last three **registered** children in p2 order; omitting `keep` disables retention for that composite. If the root holds `updates/1.x`, `updates/2.x`, and `updates/3.x`, deploying `updates/4.x` removes `updates/1.x` from root metadata. Deploy then traverses that obsolete composite subtree and physically removes its local directories, including `releases/1.*` reached through the leaf composites' `../../../releases/...` references. The copy to `latest/` is independent of retention; `replace=true` removes stale files from the previous `latest/` contents. The plugin does not scan all other composites for references to a physical child, so configure shared local children and retention together with care.
+
+`run` changes only p2 metadata. In `deploy`, `childrenToRemove` removes metadata references and also deletes an existing local child directory when it can be resolved safely inside staging. An absent local child or a remote URL can be removed from metadata without physical deletion; set per-composite `failIfMissing=true` to require a local child to exist. Physical cleanup refuses staging-root and outside paths or escaping symbolic links. `dryRun=true` still fetches and modifies staging, logs planned cleanup, and skips publication. A failed fetch or composite update stops before publication; dry run does not change the remote site.
 
 For Git, set `remote` to any Git remote accepted by `git clone` (including SSH and HTTPS); Git and SSH use their normal credentials and environment. Optional `branch` selects an existing remote branch or names the initial branch of an empty repository; when omitted, the remote default branch is used. Optional `<git><commitMessage>...</commitMessage></git>` controls the commit message (default `Update p2 composite site`). Deployment makes a fresh clone, stages all additions and deletions, and commits and pushes only when staged content changes. Pushes are never forced. Configure an ordinary Git author and committer identity for commits. Set `dryRun=true` to stage and update without committing or pushing. A failed clone or Git command stops deployment. The local transport is intended for tests and local fixtures.
 
@@ -74,7 +132,9 @@ Selective downloads are user-managed. Pairing a partial download with an unrestr
   <composites>
     <composite>
       <outputDirectory>${project.build.directory}/p2-staging</outputDirectory>
-      <childrenToAdd><childToAdd>releases/1.2</childToAdd></childrenToAdd>
+      <childrenToAdd>
+        <childToAdd>releases/1.2</childToAdd>
+      </childrenToAdd>
     </composite>
   </composites>
 </configuration>
@@ -203,7 +263,7 @@ The source directory defaults to `${project.build.directory}/repository`; set `s
 
 ## Parameters
 
-All goals use `${project.build.directory}/compositerepo` as the default output directory.
+The existing repository goals use `${project.build.directory}/compositerepo` as the default output directory. `deploy` instead requires an explicit `outputDirectory` for every configured composite; it defaults its staging directory to `${project.build.directory}/p2-staging`.
 
 | Parameter | Goal(s) | Default | Description |
 | --- | --- | --- | --- |
@@ -219,6 +279,29 @@ All goals use `${project.build.directory}/compositerepo` as the default output d
 | `failIfMissing` | `remove-repository` | `false` | Whether to fail if the local child directory does not exist. |
 | `copyAs` | `copy-repository` | Required | Name of the destination subdirectory for the copied repository. |
 | `replace` | `add-repository`, `copy-repository` | `false` | Replace the destination directory before copying instead of merging its contents. |
+
+`deploy` uses these top-level parameters and nested entries:
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `transport` | Required | `git`, `rsync`, or `local`. The local transport is for an existing local site directory. |
+| `remote` | Required | Git remote, rsync location, or existing local directory, according to `transport`. |
+| `branch` | Git remote default | Optional exact Git branch. |
+| `stagingDirectory` | `${project.build.directory}/p2-staging` | Clean staging directory. An in-project staging path must be under the build directory. |
+| `dryRun` | `false` | Fetch and stage changes, but skip publication. |
+| `git.commitMessage` | `Update p2 composite site` | Message for a Git commit when staged content changes. |
+| `rsync.downloadArguments` | `-av` | Complete replacement for default download arguments; one `<argument>` per process argument. |
+| `rsync.uploadArguments` | `-av --delete` | Complete replacement for default upload arguments. |
+| `rsync.remoteShell` | rsync default | Optional value passed to rsync with `-e`. |
+| `copies.copy.sourceDirectory` | `${project.build.directory}/repository` | Source repository directory. Copies run in listed order. |
+| `copies.copy.copyAs` | Required | Destination path relative to staging. |
+| `copies.copy.replace` | `false` | Replace the destination directory instead of merging. |
+| `composites.composite.outputDirectory` | Required | Composite directory inside staging. Composites run in listed order. |
+| `composites.composite.name` | `Composite Artifact Repository` | Composite repository name. |
+| `composites.composite.atomic`, `.compressed`, `.show` | `false` | Same p2 settings as `run`. |
+| `composites.composite.childrenToAdd`, `.childrenToRemove` | Empty | Child location strings passed to p2. Deployment also cleans safe existing local removals. |
+| `composites.composite.keep` | None | Positive maximum child count; retains the last N registered children. |
+| `composites.composite.failIfMissing` | `false` | Fail if a local child selected for physical removal does not exist. |
 
 `outputDir` and `sourceDir` can also be set on the Maven command line, for example `-DoutputDir=target/site`.
 

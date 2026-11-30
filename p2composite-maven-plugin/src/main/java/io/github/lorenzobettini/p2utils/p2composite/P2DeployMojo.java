@@ -24,9 +24,13 @@ import org.eclipse.core.runtime.URIUtil;
 import org.eclipse.equinox.p2.core.ProvisionException;
 
 /**
- * Stage copies and ordered p2 composite updates, then publish the result.
- * Retention deletes local obsolete subtrees without scanning other composites
- * for references; users must manage any shared physical child directories.
+ * Retrieve an existing site, stage copies and ordered p2 composite updates, then
+ * publish through Git, rsync, or a local directory. Configure composites from
+ * most specific to root; each optional keep value retains the last N children
+ * in p2 registration order. Deployment removes obsolete local subtrees within
+ * staging, including descendants referenced outside a composite directory.
+ * This physical cleanup does not scan other composites for shared references;
+ * users must manage shared child directories. A dry run changes staging only.
  * The local transport is intended for offline testing with an existing directory.
  */
 @Mojo(name = "deploy", defaultPhase = LifecyclePhase.DEPLOY)
@@ -68,7 +72,10 @@ public class P2DeployMojo extends AbstractMojo {
 	@Parameter
 	private DeployGitConfiguration git = new DeployGitConfiguration();
 
-	/** Optional rsync remoteShell and per-direction argument lists. */
+	/** Optional rsync remoteShell and per-direction argument lists. Download
+	 * defaults to -av; upload defaults to -av --delete. Custom lists replace the
+	 * defaults. Selective downloads paired with unrestricted --delete can remove
+	 * remote files absent from staging, even without retention. */
 	@Parameter
 	private DeployRsyncConfiguration rsync = new DeployRsyncConfiguration();
 
