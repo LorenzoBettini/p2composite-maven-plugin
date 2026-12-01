@@ -11,8 +11,14 @@
 		<version>2.1.0</version>
 	</skin>
 	<body>
-		<menu name="Plugin">
+		<menu name="Guides">
 			<item name="Overview" href="index.html"/>
+			<item name="Getting started" href="getting-started.html"/>
+			<item name="Managing repositories" href="goals.html"/>
+			<item name="Deploying with Git" href="deploy-git.html"/>
+			<item name="Deploying with rsync" href="deploy-rsync.html"/>
+			<item name="Retention and cleanup" href="retention.html"/>
+			<item name="Maven properties" href="configuration-properties.html"/>
 		</menu>
 		<menu name="Goals">
 			<item name="run" href="run-mojo.html"/>

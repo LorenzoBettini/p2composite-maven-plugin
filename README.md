@@ -2,6 +2,8 @@
 
 A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite update sites. It can update composite metadata, copy Tycho-built repositories, and publish a complete staged site through Git or rsync.
 
+The [Maven Site guide sources](p2composite-maven-plugin/src/site/markdown/) cover setup, Git and rsync deployment, retention, and Maven property overrides. The generated site pairs these guides with a reference for each goal.
+
 ## Requirements
 
 - Java 21
