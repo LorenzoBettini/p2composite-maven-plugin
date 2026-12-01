@@ -4,7 +4,7 @@ Use [deploy](deploy-mojo.html) with the rsync transport when an update site is s
 
 ## Configure an rsync deployment
 
-In the [plugin declaration](getting-started.html), replace the example execution with this one. It copies the repository built by Tycho and registers it in the site's root composite. Use a new release path for subsequent versions.
+In the [plugin declaration](getting-started.html), replace the example execution with this one. It copies the repository built by Tycho and registers it in the site's root composite. For another version, update the release path in both the copy and the child entry.
 
 ```xml
 <execution>
@@ -15,6 +15,8 @@ In the [plugin declaration](getting-started.html), replace the example execution
   </goals>
   <configuration>
     <transport>rsync</transport>
+    <remote>publisher@example.org:/srv/www/updates/</remote>
+    <dryRun>true</dryRun>
     <copies>
       <copy>
         <sourceDirectory>${project.build.directory}/repository</sourceDirectory>
@@ -34,16 +36,16 @@ In the [plugin declaration](getting-started.html), replace the example execution
 </execution>
 ```
 
-Run the command for the repository module with your own rsync destination in `user@host:/path/` form. Start with a dry run to fetch the current site and inspect the resulting staging tree before enabling upload.
+Set `<remote>` to your rsync destination in `user@host:/path/` form. Run this command from the repository module to build and preview the deployment.
 
 ```shell
 mvn package \
-  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-rsync \
-  -Dp2composite.deploy.remote=publisher@example.org:/srv/www/updates/ \
-  -Dp2composite.deploy.dryRun=true
+  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-rsync
 ```
 
-The default download uses `rsync -av remote/ staging/`. The default upload uses `rsync -av --delete staging/ remote/`. The trailing slashes transfer directory contents, and `-v` reports transferred files. A failed download stops the deployment. Once the staged changes look right, rerun without the dry-run flag to upload them.
+The default download uses `rsync -av remote/ staging/`. The default upload uses `rsync -av --delete staging/ remote/`. The trailing slashes transfer directory contents, and `-v` reports transferred files. A failed download stops the deployment. The dry run fetches the existing site and updates `target/p2-staging`. Inspect the staged tree and logs, then set `<dryRun>false</dryRun>` and rerun to upload the result.
+
+For a hierarchy with major and minor release lines and a stable `latest/` URL, use the [versioned update site example](versioned-update-sites.html). Copy `<transport>`, `<remote>`, and `<dryRun>` into that execution's `<configuration>`, along with any custom `<rsync>` settings.
 
 ## Override rsync options
 
@@ -68,14 +70,10 @@ The plugin passes `remoteShell` as a single value after rsync's `-e` option.
 
 ## Try the same site layout offline
 
-Use the local transport with an existing directory as the remote. In the example execution, change `<transport>rsync</transport>` to `<transport>local</transport>` and omit the `<rsync>` block. Create a test directory separate from staging and use it in the same command.
+Use the local transport with an existing directory as the remote. In the example execution, set `<transport>local</transport>` and `<remote>${project.build.directory}/test-site</remote>`, keep `<dryRun>true</dryRun>`, and omit any `<rsync>` block. With the default Maven build directory, create the fixture as shown below and rerun the same deployment command.
 
 ```shell
 mkdir -p target/test-site
-mvn package \
-  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-rsync \
-  "-Dp2composite.deploy.remote=$PWD/target/test-site" \
-  -Dp2composite.deploy.dryRun=true
 ```
 
 Keep the fixture outside any path you clean during the build. With dry-run disabled, publishing updates the local fixture to match the staged site.

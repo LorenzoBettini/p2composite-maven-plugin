@@ -1,12 +1,12 @@
 # Retention and cleanup
 
-[deploy](deploy-mojo.html) can prune old entries from a staged composite and delete their local repositories. In a hierarchy, list the composites leaf to root so each child is updated before its parent. The [Git example](deploy-git.html) uses this order.
+[deploy](deploy-mojo.html) can prune old entries from a staged composite and delete their local repositories. In a hierarchy, list the composites leaf to root so each child is updated before its parent. The [versioned update site example](versioned-update-sites.html) uses this order.
 
 ## Retain the last registered children
 
 Add `<keep>` to each composite that needs a limit. It must be a positive number. After applying the configured additions and removals, the plugin keeps the last N children in p2's registration order. Version names and timestamps have no effect on that order. Omit `keep` for composites that should retain all their registered children unless explicitly removed.
 
-For example, replace the root entry in the Git example with this entry to retain the last three major release lines.
+Replace the root entry in the versioned example with this entry to retain the last three major release lines.
 
 ```xml
 <composite>

@@ -17,6 +17,7 @@
 			<item name="Managing repositories" href="goals.html"/>
 			<item name="Deploying with Git" href="deploy-git.html"/>
 			<item name="Deploying with rsync" href="deploy-rsync.html"/>
+			<item name="Versioned update sites" href="versioned-update-sites.html"/>
 			<item name="Retention and cleanup" href="retention.html"/>
 			<item name="Maven properties" href="configuration-properties.html"/>
 		</menu>
