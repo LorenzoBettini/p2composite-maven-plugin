@@ -28,7 +28,7 @@ From the repository root, set the release version, then deploy:
 ./deploy.sh
 ```
 
-`removeSnapshots.sh` removes the `-SNAPSHOT` suffix from the reactor version. To select a different version, run `./setVersion.sh VERSION` instead. Review the POM version changes before deploying. `deploy.sh` runs a clean build with the unit and integration tests, creates and signs the release artifacts, and uploads the bundle. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
+`removeSnapshots.sh` removes the `-SNAPSHOT` suffix from the reactor version. To select a different version, run `./setVersion.sh VERSION` instead. Review the POM version changes before deploying. `deploy.sh` skips test compilation and execution, creates and signs the release artifacts, and uploads the bundle. Run `mvn --show-version verify -Prun-its` separately before deployment. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
 
 ## Configure the plugin
 

@@ -3,4 +3,4 @@
 set -eu
 cd "$(dirname "$0")"
 
-mvn --show-version -Prun-its,sonatype-oss-release clean deploy
+mvn --show-version -Psonatype-oss-release -Dmaven.test.skip=true clean deploy
