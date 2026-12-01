@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>io.github.lorenzobettini.p2utils</groupId>
+	<artifactId>project-deploy-full</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>io.github.lorenzobettini.p2utils</groupId>
+				<artifactId>p2composite-maven-plugin</artifactId>
+				<configuration>
+					<transport>rsync</transport>
+					<remote>host:/updates/</remote>
+					<branch>release</branch>
+					<stagingDirectory>${project.build.directory}/p2-staging</stagingDirectory>
+					<dryRun>true</dryRun>
+					<git>
+						<commitMessage>Publish updates</commitMessage>
+					</git>
+					<rsync>
+						<remoteShell>ssh -p 2222</remoteShell>
+						<downloadArguments>
+							<argument>-az</argument>
+							<argument>--exclude=large/*</argument>
+						</downloadArguments>
+						<uploadArguments>
+							<argument>-av</argument>
+							<argument>--delete</argument>
+						</uploadArguments>
+					</rsync>
+					<copies>
+						<copy>
+							<copyAs>releases/1.2</copyAs>
+						</copy>
+						<copy>
+							<sourceDirectory>${project.build.directory}/other</sourceDirectory>
+							<copyAs>latest</copyAs>
+							<replace>true</replace>
+						</copy>
+					</copies>
+					<composites>
+						<composite>
+							<outputDirectory>${project.build.directory}/p2-staging/updates/1.x</outputDirectory>
+							<name>Release 1.x</name>
+							<atomic>true</atomic>
+							<compressed>true</compressed>
+							<show>true</show>
+							<childrenToAdd>
+								<childToAdd>../../../releases/1.2</childToAdd>
+								<childToAdd>https://example.org/p2</childToAdd>
+							</childrenToAdd>
+							<childrenToRemove>
+								<childToRemove>../../../releases/1.0</childToRemove>
+							</childrenToRemove>
+							<keep>3</keep>
+							<failIfMissing>true</failIfMissing>
+						</composite>
+						<composite>
+							<outputDirectory>${project.build.directory}/p2-staging</outputDirectory>
+							<childrenToAdd>
+								<childToAdd>updates/1.x</childToAdd>
+							</childrenToAdd>
+						</composite>
+					</composites>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

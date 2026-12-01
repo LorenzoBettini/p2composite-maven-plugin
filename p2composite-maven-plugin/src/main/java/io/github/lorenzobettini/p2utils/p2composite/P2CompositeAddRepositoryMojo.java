@@ -31,14 +31,21 @@ public class P2CompositeAddRepositoryMojo extends AbstractP2CompositeMojo {
 	@Parameter(required = true)
 	private String childName;
 
+	/**
+	 * Whether to replace the child directory instead of merging its contents.
+	 * Maven user property {@code p2composite.add.replace}.
+	 */
+	@Parameter(defaultValue = "false", property = "p2composite.add.replace")
+	private boolean replace;
+
 	public void execute() throws MojoExecutionException {
 		try {
-			P2RepositoryFileUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, childName);
-			compositeRepositoryApplication.addDestination(outputDirectory, name, atomic, compressed);
-			compositeRepositoryApplication.addChild(childName);
-			compositeRepositoryApplication.run();
+			P2RepositoryFileUtils.copyDirectoryContentsAs(sourceDirectory, outputDirectory, childName, replace);
+			var configuration = compositeConfiguration();
+			configuration.getChildrenToAdd().add(childName);
+			var application = compositeRepositoryService.run(configuration);
 			if (show) {
-				compositeRepositoryApplication.showResult();
+				application.showResult();
 			}
 		} catch (ProvisionException | URISyntaxException | IOException e) {
 			throw new MojoExecutionException("Error creating composite repository", e);

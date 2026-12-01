@@ -1,0 +1,38 @@
+import java.nio.file.Files;
+import java.util.Arrays;
+
+void assertContents(String path, String expected) {
+    File file = new File(basedir, path);
+    if (!expected.equals(Files.readString(file.toPath()))) {
+        throw new IllegalStateException("Unexpected content in " + file);
+    }
+}
+
+void assertEntries(String path, String[] expected) {
+    File directory = new File(basedir, path);
+    String[] entries = directory.list();
+    if (entries == null) throw new IllegalStateException("Missing directory " + directory);
+    Arrays.sort(entries);
+    if (!Arrays.equals(entries, expected)) {
+        throw new IllegalStateException("Unexpected entries in " + directory + ": " + Arrays.toString(entries));
+    }
+}
+
+assertEntries("target/p2-staging", new String[] {"staging-marker.txt"});
+assertContents("target/p2-staging/staging-marker.txt", "keep staging");
+for (String scenario : new String[] {"skipped", "direct", "literal"}) {
+    assertEntries("target/" + scenario + "-site", new String[] {"existing.txt"});
+    assertContents("target/" + scenario + "-site/existing.txt", scenario);
+}
+for (String scenario : new String[] {"direct", "literal", "interpolated"}) {
+    assertContents("target/" + scenario + "-staging/existing.txt", scenario);
+    assertContents("target/" + scenario + "-staging/release/release.txt", "new release");
+}
+assertContents("target/interpolated-site/existing.txt", "interpolated");
+assertContents("target/interpolated-site/release/release.txt", "new release");
+
+String buildLog = Files.readString(new File(basedir, "build.log").toPath());
+for (String expected : new String[] {"transport must be 'local', 'git', or 'rsync'",
+        "remote must not be empty", "branch = cli-branch"}) {
+    if (!buildLog.contains(expected)) throw new IllegalStateException("Missing from build.log: " + expected);
+}

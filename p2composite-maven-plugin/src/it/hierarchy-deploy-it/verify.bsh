@@ -1,0 +1,46 @@
+import java.io.File;
+import java.nio.file.Files;
+import io.github.lorenzobettini.p2utils.p2composite.TestUtils;
+
+File site = new File(basedir, "site");
+File root = site;
+File updates2 = new File(site, "updates/2.x");
+File updates3 = new File(site, "updates/3.x");
+File updates4 = new File(site, "updates/4.x");
+
+// The local transport must keep pre-existing files while publishing each staged site.
+if (!new File(site, "existing.txt").isFile()) throw new AssertionError("existing site was lost");
+
+// Root keep=3 retains the last three major composites. Cleanup must also follow
+// the removed 1.x subtree's leaf references into the separate releases/ tree.
+TestUtils.assertGeneratedCompositeFiles(root);
+TestUtils.assertGeneratedChildrenExactly(root, new String[] {"updates/2.x", "updates/3.x", "updates/4.x"});
+if (new File(site, "updates/1.x").exists()) throw new AssertionError("old major composite survived retention");
+if (new File(site, "releases/1.0.0").exists() || new File(site, "releases/1.1.0").exists()) {
+    throw new AssertionError("obsolete 1.x releases survived cascading physical cleanup");
+}
+
+// The major composites keep their registered children; 2.1 before 2.0 detects sorting.
+TestUtils.assertGeneratedChildrenExactly(updates2, new String[] {"2.1.x", "2.0.x"});
+TestUtils.assertGeneratedChildrenExactly(updates3, new String[] {"3.0.x"});
+TestUtils.assertGeneratedChildrenExactly(updates4, new String[] {"4.0.x"});
+
+// Every retained leaf has compressed p2 metadata and still points to its release.
+for (String version : new String[] {"2.1.0", "2.0.0", "3.0.0", "4.0.0"}) {
+    String major = version.substring(0, 1);
+    String minor = version.substring(0, 3);
+    File leaf = new File(site, "updates/" + major + ".x/" + minor + ".x");
+    TestUtils.assertGeneratedCompositeFilesCompressed(leaf);
+    TestUtils.assertGeneratedChildrenExactly(leaf, new String[] {"../../../releases/" + version});
+    File marker = new File(site, "releases/" + version + "/version.txt");
+    if (!version.equals(Files.readString(marker.toPath()).trim())) throw new AssertionError("wrong release " + version);
+}
+
+// The first source had an extra file. replace=true must remove it from latest/.
+File latest = new File(site, "latest");
+if (!"4.0.0".equals(Files.readString(new File(latest, "version.txt").toPath()).trim())) {
+    throw new AssertionError("latest was not replaced by 4.0.0");
+}
+if (new File(latest, "obsolete-in-latest.txt").exists()) {
+    throw new AssertionError("replace=true left an obsolete latest file");
+}

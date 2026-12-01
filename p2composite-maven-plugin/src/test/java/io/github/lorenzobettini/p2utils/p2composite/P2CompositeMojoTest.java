@@ -10,6 +10,7 @@ import static org.junit.Assert.assertNotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.plugin.testing.MojoRule;
@@ -53,6 +54,27 @@ public class P2CompositeMojoTest {
 		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
 		assertGeneratedCompositeFiles(expectedOutputDirectory);
 		assertGeneratedChildren(expectedOutputDirectory, false, "Composite Artifact Repository", "child1", "child2");
+	}
+
+	@Test
+	public void testCompositeServiceUsesFreshApplicationForEachRun() throws Exception {
+		String projectPath = "project-add-child";
+		String outputFolder = "target/compositerepo";
+		File pom = getPom(projectPath);
+		prepareChildDirectory(TEST_REPOS, projectPath, outputFolder, "child1");
+		prepareChildDirectory(TEST_REPOS, projectPath, outputFolder, "child2");
+		P2CompositeMojo mojo = rule.lookupConfiguredMojo(pom, "run");
+		var configuration = new CompositeRepositoryConfiguration();
+		configuration.setOutputDirectory(new File(pom, outputFolder));
+		configuration.setChildrenToAdd(List.of("child1"));
+
+		var firstApplication = mojo.compositeRepositoryService.run(configuration);
+		configuration.setChildrenToAdd(List.of("child2"));
+		var secondApplication = mojo.compositeRepositoryService.run(configuration);
+
+		assertThat(secondApplication).isNotSameAs(firstApplication);
+		assertGeneratedChildren(new File(pom, outputFolder), false,
+				"Composite Artifact Repository", "child1", "child2");
 	}
 
 	@Test

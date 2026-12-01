@@ -1,0 +1,4 @@
+import io.github.lorenzobettini.p2utils.p2composite.TestUtils;
+
+File repository = new File(basedir, "target/removal");
+TestUtils.assertGeneratedChildrenExactly(repository, new String[] {"release"});

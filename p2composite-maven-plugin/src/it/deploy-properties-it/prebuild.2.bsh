@@ -1,0 +1,21 @@
+import java.io.PrintWriter;
+
+void writeMarker(String path, String content) {
+    File marker = new File(basedir, path);
+    File directory = marker.getParentFile();
+    if (!directory.mkdirs() && !directory.isDirectory()) {
+        throw new IOException("Unable to create " + directory);
+    }
+    PrintWriter writer = new PrintWriter(marker);
+    try {
+        writer.print(content);
+    } finally {
+        writer.close();
+    }
+}
+
+writeMarker("target/p2-staging/staging-marker.txt", "keep staging");
+writeMarker("target/repository/release.txt", "new release");
+for (String scenario : new String[] {"skipped", "direct", "literal", "interpolated"}) {
+    writeMarker("target/" + scenario + "-site/existing.txt", scenario);
+}

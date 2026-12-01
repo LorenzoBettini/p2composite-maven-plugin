@@ -4,10 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.jar.JarFile;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public class TestUtils {
+	private static final Pattern CHILD_LOCATION = Pattern.compile("<child location='([^']*)'/>");
+
+	public static void assertGeneratedChildrenExactly(File repository, String... expectedChildren) throws IOException {
+		for (String kind : List.of("compositeArtifacts", "compositeContent")) {
+			File xml = new File(repository, kind + ".xml");
+			String contents = xml.isFile() ? java.nio.file.Files.readString(xml.toPath())
+					: getJarContents(repository, kind + ".jar");
+			var actual = new ArrayList<String>();
+			var matcher = CHILD_LOCATION.matcher(contents);
+			while (matcher.find()) {
+				actual.add(matcher.group(1));
+			}
+			assertThat(actual).as("%s children in %s", kind, repository).containsExactly(expectedChildren);
+		}
+	}
 
 	public static void assertGeneratedCompositeFiles(File expectedOutputDirectory) {
 		assertThat(expectedOutputDirectory)
@@ -64,10 +82,12 @@ public class TestUtils {
 	}
 
 	public static String getJarContents(File expectedOutputDirectory, String jarFileName) throws IOException {
-		var jarFile = new JarFile(new File(expectedOutputDirectory, jarFileName));
-		var jarEntry = jarFile.getJarEntry(jarFile.entries().nextElement().getName());
-		var is = jarFile.getInputStream(jarEntry);
-		return new String(is.readAllBytes());
+		try (var jarFile = new JarFile(new File(expectedOutputDirectory, jarFileName))) {
+			var jarEntry = jarFile.getJarEntry(jarFile.entries().nextElement().getName());
+			try (var input = jarFile.getInputStream(jarEntry)) {
+				return new String(input.readAllBytes());
+			}
+		}
 	}
 
 	public static void assertGeneratedChildrenDoNotContain(File expectedOutputDirectory, String... nonExpectedChildren) {

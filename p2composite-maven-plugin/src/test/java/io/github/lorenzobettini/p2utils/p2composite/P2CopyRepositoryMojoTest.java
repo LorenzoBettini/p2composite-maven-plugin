@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.plugin.testing.MojoRule;
@@ -32,12 +33,15 @@ public class P2CopyRepositoryMojoTest {
 		String outputFolder = "target/compositerepo";
 		File pom = getPom(projectPath);
 		prepareSourceDirectory(TEST_REPOS, projectPath, "target", "repository");
+		File staleFile = new File(pom, outputFolder + "/child1/stale.txt");
+		FileUtils.writeStringToFile(staleFile, "keep me", StandardCharsets.UTF_8);
 		runMojo(pom);
 
 		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
 		File expectedCopiedDirectory = new File(expectedOutputDirectory, "child1");
 		assertThat(expectedCopiedDirectory)
 			.isNotEmptyDirectory();
+		assertThat(staleFile).hasContent("keep me");
 	}
 
 	@Test
@@ -46,12 +50,15 @@ public class P2CopyRepositoryMojoTest {
 		String outputFolder = "target/customrepo";
 		File pom = getPom(projectPath);
 		prepareSourceDirectory(TEST_REPOS, projectPath, "target", "myrepo");
+		File staleFile = new File(pom, outputFolder + "/latest/stale.txt");
+		FileUtils.writeStringToFile(staleFile, "remove me", StandardCharsets.UTF_8);
 		runMojo(pom);
 
 		File expectedOutputDirectory = new File(pom.getAbsoluteFile(), outputFolder);
-		File expectedCopiedDirectory = new File(expectedOutputDirectory, "child1");
+		File expectedCopiedDirectory = new File(expectedOutputDirectory, "latest");
 		assertThat(expectedCopiedDirectory)
 			.isNotEmptyDirectory();
+		assertThat(staleFile).doesNotExist();
 	}
 
 	private void prepareSourceDirectory(String sourceFolder, String projectPath, String outputFolder, String childDirName) throws IOException {

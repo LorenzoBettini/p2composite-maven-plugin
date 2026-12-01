@@ -1,0 +1,11 @@
+import java.io.File;
+import io.github.lorenzobettini.p2utils.p2composite.TestUtils;
+
+File site = new File(basedir, "site");
+File nested = new File(site, "updates/1.x");
+if (!new File(site, "existing.txt").isFile()) throw new AssertionError("existing site was lost");
+if (!new File(site, "releases/1.2/compositeArtifacts.xml").isFile()) throw new AssertionError("copy missing");
+TestUtils.assertGeneratedCompositeFiles(site);
+TestUtils.assertGeneratedChildren(site, false, "Composite Artifact Repository", new String[] {"updates/1.x"});
+TestUtils.assertGeneratedCompositeFiles(nested);
+TestUtils.assertGeneratedChildren(nested, false, "Composite Artifact Repository", new String[] {"../../releases/1.2"});

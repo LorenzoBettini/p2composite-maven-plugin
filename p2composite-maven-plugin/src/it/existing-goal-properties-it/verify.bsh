@@ -1,0 +1,42 @@
+import java.nio.file.Files;
+import io.github.lorenzobettini.p2utils.p2composite.TestUtils;
+
+void assertExists(String path, boolean expected) {
+    File file = new File(basedir, path);
+    if (file.exists() != expected) {
+        throw new IllegalStateException("Expected " + file + (expected ? " to exist" : " to be absent"));
+    }
+}
+
+for (String scenario : new String[] {"copy-default", "copy-direct", "copy-literal",
+        "copy-interpolated", "add-default", "add-direct"}) {
+    TestUtils.assertGeneratedCompositeFiles(new File(basedir, "target/" + scenario + "/release"));
+}
+for (String scenario : new String[] {"copy-default", "copy-literal", "add-default"}) {
+    assertExists("target/" + scenario + "/release/stale.txt", true);
+}
+for (String scenario : new String[] {"copy-direct", "copy-interpolated", "add-direct"}) {
+    assertExists("target/" + scenario + "/release/stale.txt", false);
+}
+
+File defaultComposite = new File(basedir, "target/add-default");
+TestUtils.assertGeneratedCompositeFiles(defaultComposite);
+TestUtils.assertGeneratedChildren(defaultComposite, false, "Composite Artifact Repository", new String[] {"release"});
+File directComposite = new File(basedir, "target/add-direct");
+TestUtils.assertGeneratedCompositeFilesCompressed(directComposite);
+TestUtils.assertGeneratedChildrenCompressed(directComposite, true, new String[] {"release"});
+for (String kind : new String[] {"compositeArtifacts", "compositeContent"}) {
+    assertExists("target/add-default/" + kind + ".jar", false);
+    assertExists("target/add-direct/" + kind + ".xml", false);
+}
+
+TestUtils.assertGeneratedChildrenExactly(new File(basedir, "target/removal"), new String[0]);
+assertExists("target/removal/release", false);
+
+String buildLog = Files.readString(new File(basedir, "build.log").toPath());
+for (String expected : new String[] {"Composite repository: Composite Artifact Repository",
+        "Child directory does not exist:"}) {
+    if (!buildLog.contains(expected)) {
+        throw new IllegalStateException("Missing from build.log: " + expected);
+    }
+}
