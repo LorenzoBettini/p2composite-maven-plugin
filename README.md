@@ -21,14 +21,14 @@ Run this command from the repository root. Once a release is published, replace 
 
 The `sonatype-oss-release` Maven profile prepares both the parent POM and the plugin for the Central Publisher Portal. It attaches a sources JAR and a Javadoc JAR to the plugin, signs the published files with GPG, and uploads them through the Central Publishing Maven plugin. The profile does not publish automatically: review and publish the validated deployment in the [Central Publisher Portal](https://central.sonatype.com/publishing/deployments).
 
-From the repository root, verify the release build and its attached artifacts, then deploy:
+From the repository root, set the release version, then deploy:
 
 ```shell
-mvn --show-version verify -Prun-its,sonatype-oss-release
-mvn deploy -Psonatype-oss-release
+./removeSnapshots.sh
+./deploy.sh
 ```
 
-The first command runs the unit and integration tests and checks that signing works. The second uploads the release bundle. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
+`removeSnapshots.sh` removes the `-SNAPSHOT` suffix from the reactor version. To select a different version, run `./setVersion.sh VERSION` instead. Review the POM version changes before deploying. `deploy.sh` runs a clean build with the unit and integration tests, creates and signs the release artifacts, and uploads the bundle. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
 
 ## Configure the plugin
 
