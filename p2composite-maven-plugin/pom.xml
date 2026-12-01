@@ -17,13 +17,13 @@
 	<packaging>maven-plugin</packaging>
 
 	<name>p2composite-maven-plugin Maven Plugin</name>
+	<description>A Maven plugin for creating, maintaining, copying, and deploying Eclipse p2 composite repositories.</description>
 
 	<prerequisites>
 		<maven>${maven.min.version}</maven>
 	</prerequisites>
 
-	<!-- FIXME change it to the project's website -->
-	<url>http://www.example.com</url>
+	<url>https://github.com/LorenzoBettini/p2composite-maven-plugin</url>
 
 	<dependencies>
 		<!-- It's a transitive dependency of p2-maven-plugin,
@@ -135,6 +135,42 @@
 	</build>
 
 	<profiles>
+		<profile>
+			<id>sonatype-oss-release</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-source-plugin</artifactId>
+						<version>3.4.0</version>
+						<executions>
+							<execution>
+								<id>attach-sources</id>
+								<goals>
+									<goal>jar-no-fork</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-javadoc-plugin</artifactId>
+						<version>3.12.0</version>
+						<executions>
+							<execution>
+								<id>attach-javadocs</id>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+								<configuration>
+									<doclint>none</doclint>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 		<profile>
 			<id>run-its</id>
 			<build>

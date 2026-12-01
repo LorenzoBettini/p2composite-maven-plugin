@@ -17,6 +17,19 @@ mvn install
 
 Run this command from the repository root. Once a release is published, replace `0.0.1-SNAPSHOT` in the examples below with that release version.
 
+## Publishing to Maven Central
+
+The `sonatype-oss-release` Maven profile prepares both the parent POM and the plugin for the Central Publisher Portal. It attaches a sources JAR and a Javadoc JAR to the plugin, signs the published files with GPG, and uploads them through the Central Publishing Maven plugin. The profile does not publish automatically: review and publish the validated deployment in the [Central Publisher Portal](https://central.sonatype.com/publishing/deployments).
+
+From the repository root, verify the release build and its attached artifacts, then deploy:
+
+```shell
+mvn --show-version verify -Prun-its,sonatype-oss-release
+mvn deploy -Psonatype-oss-release
+```
+
+The first command runs the unit and integration tests and checks that signing works. The second uploads the release bundle. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
+
 ## Configure the plugin
 
 Add the plugin to the consuming project's `pom.xml`. The existing repository goals default to Maven's `package` phase; `deploy` defaults to the `deploy` phase.
