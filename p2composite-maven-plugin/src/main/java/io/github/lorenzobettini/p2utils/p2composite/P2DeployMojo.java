@@ -31,29 +31,34 @@ import org.eclipse.equinox.p2.core.ProvisionException;
  * staging, including descendants referenced outside a composite directory.
  * This physical cleanup does not scan other composites for shared references;
  * users must manage shared child directories. A dry run changes staging only.
+ * Skipping bypasses deployment validation, staging, and remote access.
  * The local transport is intended for offline testing with an existing directory.
  */
 @Mojo(name = "deploy", defaultPhase = LifecyclePhase.DEPLOY)
 public class P2DeployMojo extends AbstractMojo {
-	/** Transport to use: local, git, or rsync. */
-	@Parameter(required = true)
+	/** Required for deployment. Use local, git, or rsync. */
+	@Parameter(property = "p2composite.deploy.transport")
 	private String transport;
 
-	/** Local directory, Git repository, or rsync remote. */
-	@Parameter(required = true)
+	/** Required for deployment. Use a local directory, Git repository, or rsync remote. */
+	@Parameter(property = "p2composite.deploy.remote")
 	private String remote;
 
 	/** Optional exact Git branch; omitted to use the remote default. */
-	@Parameter
+	@Parameter(property = "p2composite.deploy.branch")
 	private String branch;
 
 	/** Clean staging area; defaults to the project's target/p2-staging. */
-	@Parameter(defaultValue = "${project.build.directory}/p2-staging")
+	@Parameter(property = "p2composite.deploy.stagingDirectory", defaultValue = "${project.build.directory}/p2-staging")
 	private File stagingDirectory;
 
 	/** Stage changes without publishing to the remote. */
-	@Parameter(defaultValue = "false")
+	@Parameter(property = "p2composite.deploy.dryRun", defaultValue = "false")
 	private boolean dryRun;
+
+	/** Skip deployment before validation, staging, p2 work, or remote access. */
+	@Parameter(property = "p2composite.deploy.skip", defaultValue = "false")
+	private boolean skip;
 
 	/** Copies in declaration order, using &lt;copies&gt;&lt;copy&gt;. Each sourceDirectory
 	 * defaults to the project's target/repository; copyAs is required and relative
@@ -92,6 +97,10 @@ public class P2DeployMojo extends AbstractMojo {
 
 	@Override
 	public void execute() throws MojoExecutionException {
+		if (skip) {
+			getLog().info("Skipping p2 deployment");
+			return;
+		}
 		validateConfiguration();
 		try {
 			Path staging = stagingDirectory.toPath().toAbsolutePath().normalize();

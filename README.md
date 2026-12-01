@@ -56,6 +56,10 @@ When this plugin is used in a build that also uses Tycho, set `<extensions>true<
 
 The `deploy` goal supports `transport=git` for Git publication, `transport=rsync` for rsync publication, and `transport=local` for offline testing with an **existing directory** supplied as `remote`. It cleans `stagingDirectory` (default `target/p2-staging`), retrieves the existing site, applies `<copies>` in declaration order, updates `<composites>` in declaration order, and publishes staged files. Configure composites from most specific to root; the goal does not sort them. Each copy uses `sourceDirectory`, a staging-relative `copyAs`, and optional `replace`. Each composite uses an explicit `outputDirectory` inside staging and the existing `run` settings. Child location strings are passed to p2 unchanged.
 
+Set `-Dp2composite.deploy.skip=true` to skip this plugin goal entirely. The goal returns before deployment validation, staging changes, p2 work, or remote access, so `transport` and `remote` can be omitted. Maven still parses and converts configuration values before invoking the goal. For a preview that fetches and modifies staging without publishing, use `-Dp2composite.deploy.dryRun=true`.
+
+The Maven user properties in the deploy parameter table apply when the corresponding XML element is omitted. An explicit literal such as `<dryRun>false</dryRun>` takes precedence over `-Dp2composite.deploy.dryRun=true`. To make a configured value adjustable from the command line, interpolate a POM property. For example, use `<branch>${p2.site.branch}</branch>` and pass `-Dp2.site.branch=staging` to override the POM property. Nested settings use the same Maven interpolation, for example `<keep>${p2.site.keep}</keep>` with `-Dp2.site.keep=5`.
+
 This example publishes an Edelta-style hierarchy (https://github.com/LorenzoBettini/edelta). It assumes the build supplies `qualifiedVersion`, `majorVersion`, and `minorVersion` properties (for example, `4.2.1`, `4`, and `2`) and creates a p2 repository in `target/repository`. Substitute your project's version properties and Git remote. The most specific composite is updated first; the root is updated last.
 
 ```xml
@@ -297,12 +301,13 @@ The existing repository goals use `${project.build.directory}/compositerepo` as 
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `transport` | Required | `git`, `rsync`, or `local`. The local transport is for an existing local site directory. |
-| `remote` | Required | Git remote, rsync location, or existing local directory, according to `transport`. |
-| `branch` | Git remote default | Optional exact Git branch. |
+| `skip` | `false` | Skip before validation, staging changes, p2 work, or remote access. Maven user property `p2composite.deploy.skip`. |
+| `transport` | Required unless skipped | `git`, `rsync`, or `local`. The local transport is for an existing local site directory. Maven user property `p2composite.deploy.transport`. |
+| `remote` | Required unless skipped | Git remote, rsync location, or existing local directory, according to `transport`. Maven user property `p2composite.deploy.remote`. |
+| `branch` | Git remote default | Optional exact Git branch. Maven user property `p2composite.deploy.branch`. |
 | `git.depth` | `1` | Git clone depth; `0` fetches full history. |
-| `stagingDirectory` | `${project.build.directory}/p2-staging` | Clean staging directory. An in-project staging path must be under the build directory. |
-| `dryRun` | `false` | Fetch and stage changes, but skip publication. |
+| `stagingDirectory` | `${project.build.directory}/p2-staging` | Clean staging directory. An in-project staging path must be under the build directory. Maven user property `p2composite.deploy.stagingDirectory`. |
+| `dryRun` | `false` | Fetch and stage changes, then skip publication. Maven user property `p2composite.deploy.dryRun`. |
 | `git.commitMessage` | `Update p2 composite site` | Message for a Git commit when staged content changes. |
 | `rsync.downloadArguments` | `-av` | Complete replacement for default download arguments; one `<argument>` per process argument. |
 | `rsync.uploadArguments` | `-av --delete` | Complete replacement for default upload arguments. |
