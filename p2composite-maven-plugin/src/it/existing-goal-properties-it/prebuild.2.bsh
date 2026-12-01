@@ -1,0 +1,11 @@
+for (String scenario : new String[] {"copy-default", "copy-direct", "copy-literal",
+        "copy-interpolated", "add-default", "add-direct"}) {
+    File directory = new File(basedir, "target/" + scenario + "/release");
+    if (!directory.mkdirs() && !directory.isDirectory()) {
+        throw new IOException("Unable to create " + directory);
+    }
+    File marker = new File(directory, "stale.txt");
+    if (!marker.createNewFile()) {
+        throw new IOException("Unable to create " + marker);
+    }
+}

@@ -30,8 +30,9 @@ public class P2CompositeRemoveRepositoryMojo extends AbstractP2CompositeMojo {
 
 	/**
 	 * Whether to fail if the local child directory does not exist.
+	 * Maven user property {@code p2composite.remove.failIfMissing}.
 	 */
-	@Parameter(defaultValue = "false")
+	@Parameter(defaultValue = "false", property = "p2composite.remove.failIfMissing")
 	private boolean failIfMissing;
 
 	public void execute() throws MojoExecutionException {

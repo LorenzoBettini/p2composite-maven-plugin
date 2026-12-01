@@ -289,13 +289,13 @@ The existing repository goals use `${project.build.directory}/compositerepo` as 
 | `childrenToAdd` | `run` | Empty | Absolute or relative p2 repository locations to add. Relative locations are resolved against the composite repository's location. |
 | `childrenToRemove` | `run` | Empty | Existing child locations to remove from the composite. Use the same relative or absolute location used to add the child; relative locations are resolved against the composite repository's location. |
 | `name` | `run`, `add-repository`, `remove-repository` | `Composite Artifact Repository` | Name for the composite repository. |
-| `atomic` | `run`, `add-repository`, `remove-repository` | `false` | Whether loading the composite should fail if any child fails to load. |
-| `compressed` | `run`, `add-repository`, `remove-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. |
-| `show` | `run`, `add-repository`, `remove-repository` | `false` | Whether to log the composite repository name, output directory, and resulting child locations. |
+| `atomic` | `run`, `add-repository`, `remove-repository` | `false` | Whether loading the composite should fail if any child fails to load. Maven user property `p2composite.atomic`. |
+| `compressed` | `run`, `add-repository`, `remove-repository` | `false` | Whether to compress the composite content and artifact metadata into JARs. Maven user property `p2composite.compressed`. |
+| `show` | `run`, `add-repository`, `remove-repository` | `false` | Whether to log the composite repository name, output directory, and resulting child locations. Maven user property `show`. |
 | `childName` | `add-repository`, `remove-repository` | Required | Name of the child repository to add or remove. |
-| `failIfMissing` | `remove-repository` | `false` | Whether to fail if the local child directory does not exist. |
+| `failIfMissing` | `remove-repository` | `false` | Whether to fail if the local child directory does not exist. Maven user property `p2composite.remove.failIfMissing`. |
 | `copyAs` | `copy-repository` | Required | Name of the destination subdirectory for the copied repository. |
-| `replace` | `add-repository`, `copy-repository` | `false` | Replace the destination directory before copying instead of merging its contents. |
+| `replace` | `add-repository`, `copy-repository` | `false` | Replace the destination directory before copying instead of merging its contents. Maven user properties `p2composite.add.replace` and `p2composite.copy.replace`, respectively. |
 
 `deploy` uses these top-level parameters and nested entries:
 
@@ -332,4 +332,6 @@ You can invoke a goal directly instead of binding it to a lifecycle phase. For e
 mvn io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:run
 ```
 
-Configure goal parameters in the project's `pom.xml` as shown above, or supply supported Maven user properties on the command line.
+When the corresponding XML element is omitted, Maven uses the goal's user property. For example, pass `-Dp2composite.copy.replace=true` to replace the destination of `copy-repository` when its `<replace>` element is omitted. A literal `<replace>false</replace>` takes precedence in that invocation. To make an explicit setting adjustable, use `<replace>${p2.site.replace}</replace>` and pass `-Dp2.site.replace=true` to override the POM property through Maven interpolation.
+
+For individual entries in `deploy`, use POM interpolation in the entry itself. For example, use `<replace>${p2.site.replaceLatest}</replace>` in a `<copy>` and `<keep>${p2.site.keep}</keep>` in a `<composite>`.

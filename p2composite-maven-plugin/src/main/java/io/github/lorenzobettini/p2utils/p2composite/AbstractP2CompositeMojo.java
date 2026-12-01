@@ -32,15 +32,17 @@ public abstract class AbstractP2CompositeMojo extends AbstractMojo {
 
 	/**
 	 * Whether to compress the composite content/artifact xml into a jar.
+	 * Maven user property {@code p2composite.compressed}.
 	 */
-	@Parameter(defaultValue = "false")
+	@Parameter(defaultValue = "false", property = "p2composite.compressed")
 	protected boolean compressed;
 
 	/**
 	 * Whether the composite repository will fail to load if any of its children
 	 * fail to load.
+	 * Maven user property {@code p2composite.atomic}.
 	 */
-	@Parameter(defaultValue = "false")
+	@Parameter(defaultValue = "false", property = "p2composite.atomic")
 	protected boolean atomic;
 
 	/**

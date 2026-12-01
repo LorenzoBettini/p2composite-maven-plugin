@@ -38,8 +38,9 @@ public class P2CopyRepositoryMojo extends AbstractMojo {
 
 	/**
 	 * Whether to replace the destination directory instead of merging its contents.
+	 * Maven user property {@code p2composite.copy.replace}.
 	 */
-	@Parameter(defaultValue = "false")
+	@Parameter(defaultValue = "false", property = "p2composite.copy.replace")
 	private boolean replace;
 
 	public void execute() throws MojoExecutionException {

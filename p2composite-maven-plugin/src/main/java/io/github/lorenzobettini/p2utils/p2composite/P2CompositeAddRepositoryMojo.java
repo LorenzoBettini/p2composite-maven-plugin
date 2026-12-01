@@ -33,8 +33,9 @@ public class P2CompositeAddRepositoryMojo extends AbstractP2CompositeMojo {
 
 	/**
 	 * Whether to replace the child directory instead of merging its contents.
+	 * Maven user property {@code p2composite.add.replace}.
 	 */
-	@Parameter(defaultValue = "false")
+	@Parameter(defaultValue = "false", property = "p2composite.add.replace")
 	private boolean replace;
 
 	public void execute() throws MojoExecutionException {
