@@ -1,0 +1,72 @@
+name: Deploy Maven
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish-type:
+        description: Deploy a snapshot or a release
+        type: choice
+        options:
+          - snapshot
+          - release
+        default: snapshot
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'LorenzoBettini/p2composite-maven-plugin' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java and Maven Central credentials
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: maven
+          server-id: central
+          server-username-env-var: MAVEN_USERNAME
+          server-password-env-var: MAVEN_CENTRAL_TOKEN
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase-env-var: MAVEN_GPG_PASSPHRASE
+
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.9
+
+      - name: Check snapshot version
+        if: inputs.publish-type == 'snapshot'
+        run: |
+          version_file="$RUNNER_TEMP/project-version"
+          mvn --batch-mode --non-recursive help:evaluate \
+            -Dexpression=project.version "-Doutput=$version_file"
+          if [[ $(cat "$version_file") != *-SNAPSHOT ]]; then
+            echo "::error::Snapshot deployment requires a project version ending in -SNAPSHOT."
+            exit 1
+          fi
+
+      - name: Prepare release version
+        if: inputs.publish-type == 'release'
+        run: ./removeSnapshots.sh
+
+      - name: Deploy to Central Publisher Portal
+        run: mvn --show-version --batch-mode -Psonatype-oss-release,run-its -DautoPublish=false deploy
+        env:
+          MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
