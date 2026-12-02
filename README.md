@@ -2,7 +2,9 @@
 
 A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite update sites. It can update composite metadata, copy Tycho-built repositories, and publish a complete staged site through Git or rsync.
 
-The [Maven Site guide sources](p2composite-maven-plugin/src/site/markdown/) cover setup, Git and rsync deployment, retention, and Maven property overrides. The generated site pairs these guides with a reference for each goal.
+## Documentation
+
+For setup guides, Git and rsync deployment examples, retention, Maven property overrides, and a reference for each goal, see the [plugin documentation site](https://lorenzobettini.github.io/p2composite-maven-plugin/). You can also read the [guides in this repository](p2composite-maven-plugin/src/site/markdown/).
 
 ## Requirements
 
@@ -21,9 +23,9 @@ Run this command from the repository root. Once a release is published, replace 
 
 ## Publishing the documentation site
 
-In the GitHub repository, the owner opens **Settings > Pages > Build and deployment** and sets **Source** to **GitHub Actions**. The **Publish Maven Site** workflow publishes on pushes to the default branch, including Markdown-only changes.
+In the GitHub repository, the owner opens **Settings > Pages > Build and deployment** and sets **Source** to **GitHub Actions**.
 
-After the workflow is on the default branch, open **Actions > Publish Maven Site > Run workflow**, select the default branch, and click **Run workflow**. Open the run and select the **build** or **deploy** job to inspect its logs. After **deploy** succeeds, open the published site. [Maven Plugin documentation](https://lorenzobettini.github.io/p2composite-maven-plugin/)
+To publish documentation updates, open **Actions > Publish Maven Site > Run workflow**, select the default branch, and click **Run workflow**. Open the run and select the **build** or **deploy** job to inspect its logs. The deploy job shows the site URL after a successful deployment.
 
 ## Publishing to Maven Central
 
