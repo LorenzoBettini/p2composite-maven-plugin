@@ -4,7 +4,8 @@ A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite upd
 
 ## Documentation
 
-For setup guides, Git and rsync deployment examples, retention, Maven property overrides, and a reference for each goal, see the [plugin documentation site](https://lorenzobettini.github.io/p2composite-maven-plugin/). You can also read the [guides in this repository](p2composite-maven-plugin/src/site/markdown/).
+- **This README** covers [installing the current snapshot](#installing-the-current-snapshot), configuring the plugin, [examples for each goal](#goals), and a [parameter summary](#parameters).
+- The **documentation site** offers step-by-step guides for Git and rsync deployment, versioned update sites, retention, and Maven property overrides, plus a generated reference for each goal. [Documentation site](https://lorenzobettini.github.io/p2composite-maven-plugin/) · [Guide sources](p2composite-maven-plugin/src/site/markdown/)
 
 ## Requirements
 
