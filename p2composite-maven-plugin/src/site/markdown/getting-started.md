@@ -2,20 +2,14 @@
 
 ## Install the plugin
 
-Use Java 21 and Maven 3.9.9 or later. The current development version of `io.github.lorenzobettini.p2utils:p2composite-maven-plugin` is `0.0.1-SNAPSHOT`. To use the snapshot, check out the plugin source and run this command from its reactor root to install it in your local Maven repository.
-
-```shell
-mvn install
-```
-
-Once a release is published, pin that release version in your consuming POM and substitute it in the command examples.
+Use Java 21 and Maven 3.9.9 or later. Replace `PLUGIN_VERSION` in the POM and command examples with the latest published version. Maven downloads the plugin from Central when you build the consuming project. [Maven Central](https://central.sonatype.com/artifact/io.github.lorenzobettini.p2utils/p2composite-maven-plugin)
 
 ## Create your first composite
 
 From a consuming Maven project, invoke [run](run-mojo.html) directly using the full plugin coordinates.
 
 ```shell
-mvn io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:run
+mvn io.github.lorenzobettini.p2utils:p2composite-maven-plugin:PLUGIN_VERSION:run
 ```
 
 With no child configuration, this creates an empty composite in `target/compositerepo` for a project with Maven's default build directory. Look for the composite content and artifact metadata and `p2.index`.
@@ -28,7 +22,7 @@ Add this declaration under `<build><plugins>` in the consuming POM. This executi
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>

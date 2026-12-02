@@ -2,6 +2,8 @@
 
 Use [deploy](deploy-mojo.html) to publish a Tycho-built repository to a Git-backed update site. Install Git on the build machine and configure access to the remote through Git's usual SSH or HTTPS configuration.
 
+Replace `PLUGIN_VERSION` with the latest published version. [Choosing a plugin version](getting-started.html#install-the-plugin)
+
 ## Configure a Git deployment
 
 In the [plugin declaration](getting-started.html), replace the example execution with this one. It copies the repository built by Tycho and registers it in the site's root composite. For another version, update the release path in both the copy and the child entry.
@@ -43,7 +45,7 @@ Run this command from the repository module to build and preview the deployment.
 
 ```shell
 mvn package \
-  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-git
+  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:PLUGIN_VERSION:deploy@deploy-p2-git
 ```
 
 The dry run clones the remote and applies the changes to `target/p2-staging`. Inspect the staged tree and logs, then set `<dryRun>false</dryRun>` and rerun to publish.

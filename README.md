@@ -1,10 +1,12 @@
 # p2composite-maven-plugin
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.lorenzobettini.p2utils/p2composite-maven-plugin.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.lorenzobettini.p2utils/p2composite-maven-plugin)
+
 A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite update sites. It can update composite metadata, copy Tycho-built repositories, and publish a complete staged site through Git or rsync.
 
 ## Documentation
 
-- **This README** covers [installing the current snapshot](#installing-the-current-snapshot), configuring the plugin, [examples for each goal](#goals), and a [parameter summary](#parameters).
+- **This README** covers [choosing a plugin version](#choose-a-plugin-version), configuring the plugin, [examples for each goal](#goals), and a [parameter summary](#parameters).
 - The **documentation site** offers step-by-step guides for Git and rsync deployment, versioned update sites, retention, and Maven property overrides, plus a generated reference for each goal. [Documentation site](https://lorenzobettini.github.io/p2composite-maven-plugin/) · [Guide sources](p2composite-maven-plugin/src/site/markdown/)
 
 ## Requirements
@@ -12,15 +14,9 @@ A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite upd
 - Java 21
 - Maven 3.9.9 or later
 
-## Installing the current snapshot
+## Choose a plugin version
 
-The current version is `0.0.1-SNAPSHOT`. To use it before a release is published, check out this project and install it into your local Maven repository:
-
-```shell
-mvn install
-```
-
-Run this command from the repository root. Once a release is published, replace `0.0.1-SNAPSHOT` in the examples below with that release version.
+Use the latest published version shown in the badge above. Replace `PLUGIN_VERSION` in the POM and command examples with that version. Maven downloads the plugin from Central when you build the consuming project. [Maven Central](https://central.sonatype.com/artifact/io.github.lorenzobettini.p2utils/p2composite-maven-plugin)
 
 ## Publishing the documentation site
 
@@ -60,7 +56,7 @@ Add the plugin to the consuming project's `pom.xml`. The existing repository goa
     <plugin>
       <groupId>io.github.lorenzobettini.p2utils</groupId>
       <artifactId>p2composite-maven-plugin</artifactId>
-      <version>0.0.1-SNAPSHOT</version>
+      <version>PLUGIN_VERSION</version>
       <extensions>true</extensions>
       <!-- Add a goal execution and its configuration here. -->
     </plugin>
@@ -185,7 +181,7 @@ Creates or updates a composite repository by recording child repository location
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>
@@ -224,7 +220,7 @@ Copies a p2 repository into a named child directory, then registers that child i
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>
@@ -251,7 +247,7 @@ Removes a child from the composite repository and deletes its local directory un
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>
@@ -278,7 +274,7 @@ Copies a repository into a named subdirectory under the output directory. Unlike
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>
@@ -349,7 +345,7 @@ The existing repository goals use `${project.build.directory}/compositerepo` as 
 You can invoke a goal directly instead of binding it to a lifecycle phase. For example:
 
 ```shell
-mvn io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:run
+mvn io.github.lorenzobettini.p2utils:p2composite-maven-plugin:PLUGIN_VERSION:run
 ```
 
 When the corresponding XML element is omitted, Maven uses the goal's user property. For example, pass `-Dp2composite.copy.replace=true` to replace the destination of `copy-repository` when its `<replace>` element is omitted. A literal `<replace>false</replace>` takes precedence in that invocation. To make an explicit setting adjustable, use `<replace>${p2.site.replace}</replace>` and pass `-Dp2.site.replace=true` to override the POM property through Maven interpolation.

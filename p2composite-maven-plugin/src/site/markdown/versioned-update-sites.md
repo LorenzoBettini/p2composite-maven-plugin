@@ -2,6 +2,8 @@
 
 Use this layout to keep releases under versioned paths, offer a stable `latest/` URL, and group releases into major and minor lines. The same layout works with Git and rsync.
 
+Replace `PLUGIN_VERSION` with the latest published version. [Choosing a plugin version](getting-started.html#install-the-plugin)
+
 ## Prepare the version properties
 
 Add this plugin under `<build><plugins>` in the Tycho repository module. If the module already declares Build Helper, add the execution to that declaration.
@@ -33,7 +35,7 @@ Add this plugin declaration alongside Build Helper. It uses the repository that 
 <plugin>
   <groupId>io.github.lorenzobettini.p2utils</groupId>
   <artifactId>p2composite-maven-plugin</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>PLUGIN_VERSION</version>
   <extensions>true</extensions>
   <executions>
     <execution>
@@ -94,7 +96,7 @@ From the Tycho repository module, build the repository and run the named deploym
 
 ```shell
 mvn package \
-  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-site
+  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:PLUGIN_VERSION:deploy@deploy-p2-site
 ```
 
 With `<dryRun>true</dryRun>`, inspect the logs and staged tree before setting it to `false` and rerunning to publish. Running `mvn deploy` also triggers this execution as part of Maven's artifact deployment. See [retention and cleanup](retention.html) to add pruning to this hierarchy.

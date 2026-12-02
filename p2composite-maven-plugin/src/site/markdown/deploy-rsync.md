@@ -2,6 +2,8 @@
 
 Use [deploy](deploy-mojo.html) with the rsync transport when an update site is served from a directory on a host you can reach over SSH. Install rsync on the build machine and remote host and configure SSH access to the site directory.
 
+Replace `PLUGIN_VERSION` with the latest published version. [Choosing a plugin version](getting-started.html#install-the-plugin)
+
 ## Configure an rsync deployment
 
 In the [plugin declaration](getting-started.html), replace the example execution with this one. It copies the repository built by Tycho and registers it in the site's root composite. For another version, update the release path in both the copy and the child entry.
@@ -40,7 +42,7 @@ Set `<remote>` to your rsync destination in `user@host:/path/` form. Run this co
 
 ```shell
 mvn package \
-  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:0.0.1-SNAPSHOT:deploy@deploy-p2-rsync
+  io.github.lorenzobettini.p2utils:p2composite-maven-plugin:PLUGIN_VERSION:deploy@deploy-p2-rsync
 ```
 
 The default download uses `rsync -av remote/ staging/`. The default upload uses `rsync -av --delete staging/ remote/`. The trailing slashes transfer directory contents, and `-v` reports transferred files. A failed download stops the deployment. The dry run fetches the existing site and updates `target/p2-staging`. Inspect the staged tree and logs, then set `<dryRun>false</dryRun>` and rerun to upload the result.
