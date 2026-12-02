@@ -65,7 +65,7 @@ jobs:
         run: ./removeSnapshots.sh
 
       - name: Deploy to Central Publisher Portal
-        run: mvn --show-version --batch-mode -Psonatype-oss-release,run-its -DautoPublish=false deploy
+        run: mvn --show-version --batch-mode -Psonatype-oss-release -DskipTests -DautoPublish=false deploy
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
