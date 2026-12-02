@@ -30,7 +30,16 @@ To publish documentation updates, open **Actions > Publish Maven Site > Run work
 
 ## Publishing to Maven Central
 
-The `sonatype-oss-release` Maven profile prepares both the parent POM and the plugin for the Central Publisher Portal. It attaches a sources JAR and a Javadoc JAR to the plugin, signs the published files with GPG, and uploads them through the Central Publishing Maven plugin. The profile does not publish automatically: review and publish the validated deployment in the [Central Publisher Portal](https://central.sonatype.com/publishing/deployments).
+The `sonatype-oss-release` Maven profile prepares both the parent POM and the plugin for the Central Publisher Portal. It attaches a sources JAR and a Javadoc JAR to the plugin, signs the artifacts with GPG, and uploads them through the Central Publishing Maven plugin.
+
+### Deploying from GitHub Actions
+
+Open **Actions > Deploy Maven > Run workflow**, select the default branch, and choose a deployment type. The workflow runs unit and integration tests before uploading.
+
+- **snapshot** deploys the current `-SNAPSHOT` version to the Portal's snapshot repository. [Enable snapshots for the namespace in the Portal first](https://central.sonatype.org/publish/publish-portal-snapshots/).
+- **release** strips the `-SNAPSHOT` suffix in the runner's checkout and uploads a release bundle. Review and publish the validated deployment in the [Central Publisher Portal](https://central.sonatype.com/publishing/deployments).
+
+### Deploying from a local checkout
 
 From the repository root, set the release version, then deploy:
 
@@ -39,7 +48,7 @@ From the repository root, set the release version, then deploy:
 ./deploy.sh
 ```
 
-`removeSnapshots.sh` removes the `-SNAPSHOT` suffix from the reactor version. To select a different version, run `./setVersion.sh VERSION` instead. Review the POM version changes before deploying. `deploy.sh` skips test compilation and execution, creates and signs the release artifacts, and uploads the bundle. Run `mvn --show-version verify -Prun-its` separately before deployment. Check the deployment in the Portal and publish it there after validation. The release profile is intended for a non-SNAPSHOT version; normal snapshot builds do not need Portal credentials or a signing key.
+`removeSnapshots.sh` removes the `-SNAPSHOT` suffix from the reactor version. To select a different version, run `./setVersion.sh VERSION` instead. Review the POM version changes before deploying. `deploy.sh` skips test compilation and execution, creates and signs the release artifacts, and uploads the bundle. Run `mvn --show-version verify -Prun-its` separately before deployment. Check the deployment in the Portal and publish it there after validation.
 
 ## Configure the plugin
 
