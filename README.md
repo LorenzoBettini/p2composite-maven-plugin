@@ -2,6 +2,11 @@
 
 A Maven plugin for creating, maintaining, and deploying Eclipse p2 composite update sites. It can update composite metadata, copy Tycho-built repositories, and publish a complete staged site through Git or rsync.
 
+## Documentation
+
+- **This README** covers [installing the current snapshot](#installing-the-current-snapshot), configuring the plugin, [examples for each goal](#goals), and a [parameter summary](#parameters).
+- The **documentation site** offers step-by-step guides for Git and rsync deployment, versioned update sites, retention, and Maven property overrides, plus a generated reference for each goal. [Documentation site](https://lorenzobettini.github.io/p2composite-maven-plugin/) · [Guide sources](p2composite-maven-plugin/src/site/markdown/)
+
 ## Requirements
 
 - Java 21
@@ -16,6 +21,12 @@ mvn install
 ```
 
 Run this command from the repository root. Once a release is published, replace `0.0.1-SNAPSHOT` in the examples below with that release version.
+
+## Publishing the documentation site
+
+In the GitHub repository, the owner opens **Settings > Pages > Build and deployment** and sets **Source** to **GitHub Actions**.
+
+To publish documentation updates, open **Actions > Publish Maven Site > Run workflow**, select the default branch, and click **Run workflow**. Open the run and select the **build** or **deploy** job to inspect its logs. The deploy job shows the site URL after a successful deployment.
 
 ## Publishing to Maven Central
 
