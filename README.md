@@ -19,6 +19,12 @@ mvn install
 
 Run this command from the repository root. Once a release is published, replace `0.0.1-SNAPSHOT` in the examples below with that release version.
 
+## Publishing the documentation site
+
+In the GitHub repository, the owner opens **Settings > Pages > Build and deployment** and sets **Source** to **GitHub Actions**. The **Publish Maven Site** workflow publishes on pushes to the default branch, including Markdown-only changes.
+
+After the workflow is on the default branch, open **Actions > Publish Maven Site > Run workflow**, select the default branch, and click **Run workflow**. Open the run and select the **build** or **deploy** job to inspect its logs. After **deploy** succeeds, open the published site. [Maven Plugin documentation](https://lorenzobettini.github.io/p2composite-maven-plugin/)
+
 ## Publishing to Maven Central
 
 The `sonatype-oss-release` Maven profile prepares both the parent POM and the plugin for the Central Publisher Portal. It attaches a sources JAR and a Javadoc JAR to the plugin, signs the published files with GPG, and uploads them through the Central Publishing Maven plugin. The profile does not publish automatically: review and publish the validated deployment in the [Central Publisher Portal](https://central.sonatype.com/publishing/deployments).
